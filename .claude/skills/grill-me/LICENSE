@@ -24,4 +24,4 @@ SOFTWARE.
 Adapted from the grill-me and grilling skills in https://github.com/mattpocock/skills (commit bbadaa631c37af594e5a05c9cefacd9956136b18):
 - https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/productivity/grill-me/SKILL.md
 - https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/productivity/grilling/SKILL.md
-Changes: merged into one self-contained skill; added example mapping and a running list of open questions.
+Changes: merged into one self-contained skill; added example mapping and a running list of open questions; takes terms from the glossary and treats ADRs as settled decisions.

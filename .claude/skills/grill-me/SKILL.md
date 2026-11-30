@@ -34,6 +34,13 @@ Finding _facts_ is your job, never the user's. When a frontier question needs a 
 
 The _decisions_ are the user's: put each to them and wait. When the user doesn't know the answer, record an **open question** in place of your recommendation, so the gap stays visible instead of being filled by your guess. Note who could answer it (a venue manager, a lawyer, a measurement). Questions downstream of an open question are parked under it and leave the frontier.
 
+## Glossary and ADRs
+
+Before the first round, read `GLOSSARY.md` and every ADR in `docs/adr/`. An absent file or folder means nothing is recorded there yet.
+
+- **Glossary**: every question, rule, example and contract field speaks in its terms. When the user uses another word for a term, name the glossary term and carry on with it. A concept the glossary lacks, or a term the user means differently from its definition, is a frontier question: recommend one term with a one-sentence definition. The settled term is a decision like any other.
+- **ADRs**: an ADR in force (neither deprecated nor superseded) is a settled decision at the root of the tree; recommend only answers that fit it. When the plan or an answer contradicts one, put a frontier question that names the ADR and its reason, and ask whether to keep or supersede it.
+
 ## Example map
 
 Each settled decision yields one or more **rules**. Give every rule its key examples, each a concrete case with real values and its outcome:
@@ -70,4 +77,4 @@ For every situation, name the public operations that set it up. When a piece of 
 
 ## Done
 
-The session is done when the frontier is empty: every branch of the design tree visited, every rule carrying its typical, boundary and rejected examples, every situation set up through the interface, every outcome mapped to a response in the contract, every unknown recorded as an open question, nothing silently assumed. Then present the whole picture in one message: the decisions, the full example map, the contract, and the open questions. Ask the user to confirm you have reached a shared understanding; once they do, point them to `/to-spec`.
+The session is done when the frontier is empty: every branch of the design tree visited, every rule carrying its typical, boundary and rejected examples, every situation set up through the interface, every outcome mapped to a response in the contract, every domain term taken from the glossary or settled in this session, every contradiction with an ADR settled, every unknown recorded as an open question, nothing silently assumed. Then present the whole picture in one message: the decisions (with new or changed terms and superseded ADRs marked as such), the full example map, the contract, and the open questions. Ask the user to confirm you have reached a shared understanding; once they do, point them to `/to-spec`.
