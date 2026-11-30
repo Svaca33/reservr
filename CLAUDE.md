@@ -4,10 +4,7 @@ Reservr is a booking system for sports venues, starting with bowling. It is curr
 
 ## Product
 
-Reservr is a back-office tool for the staff of a sports venue (bowling first).
-Roles: **staff member** (uses Reservr) and **customer** (the reservation is for them).
-Never say "user". Later, customers get their own simple web to manage their
-reservation; staff and customers will log in separately to a shared backend.
+Reservr is a back-office tool for the staff of a sports venue (bowling first). Domain terms are defined in GLOSSARY.md; architecture decisions are in docs/adr
 
 ## Commands
 
