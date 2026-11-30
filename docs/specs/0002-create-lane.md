@@ -20,10 +20,10 @@ Spec 0001 depends on this spec. It needs `POST /lanes` to return `201` with the 
 
 Unless an example says otherwise:
 
-- All integration tests share one database, and lanes cannot be deleted through the API. Each example therefore observes only the lanes it created itself: they appear in `GET /lanes` and are ordered among themselves by number. Other lanes in the response are ignored.
-- Lane numbers in the examples (42, 43, …) are labels. A test uses a unique number that a shared test helper hands out from 2–998. Numbers 1 and 999 are reserved for R2.E1 and R2.E2.
+- Tests may share one database, and lanes cannot be deleted through the API. Each example therefore observes only the lanes it created itself: they appear in `GET /lanes` and are ordered among themselves by number. Other lanes in the response are ignored.
+- Lane numbers in the examples (42, 43, …) are labels. Each test uses lane numbers that no other test in the same run uses. Numbers 1 and 999 are reserved for R2.E1 and R2.E2.
 - Any lane that already exists in a situation is created beforehand through `POST /lanes`.
-- R5 runs in its own test collection with its own AppHost and a fresh, empty database.
+- R5 needs a fresh, empty database.
 - The Guards column names the faulty behaviour the example catches.
 
 ### R1 - A staff member creates a lane by entering its number; the lane gets a new id and appears in `GET /lanes` straight away.
@@ -96,7 +96,7 @@ Inputs (JSON body):
 |---|---|
 | Always | `200 OK`. The body is an array of `{ id, number }` ordered by number ascending; `[]` when there are no lanes. |
 
-Every situation is set up through the API: existing lanes through `POST /lanes`, and the fresh database for R5 through its own AppHost. No outcome depends on now, so this spec needs no clock control.
+Every situation is set up through the API: existing lanes are created through `POST /lanes`, and R5 only needs a fresh, empty database. No outcome depends on now, so this spec needs no clock control.
 
 ## Decisions
 
@@ -110,9 +110,9 @@ Every situation is set up through the API: existing lanes through `POST /lanes`,
 - A duplicate number returns 409 with the existing lane's id, so the staff member sees at once which lane the number belongs to. Inside the back office this reveals nothing sensitive.
 - `Location` points to `/lanes/{id}`, which does not exist yet. This matches how spec 0001 handles reservations.
 - `GET /lanes` is unchanged: its item shape equals the `POST /lanes` body, so there is one shape for a lane, and it is how a test observes that a lane was stored.
-- Tests observe only the lanes they created, plus their relative order, and the existing ordering test is rewritten that way. The shared database cannot be emptied through the API.
-- The empty-database criterion from the walking skeleton moves to its own test collection with its own AppHost. This keeps that guard, at the cost of one extra AppHost start.
-- A shared test helper hands out unique lane numbers 2–998 per run, safely even if tests later run in parallel, and spec 0001's tests use it too. Numbers 1 and 999 are reserved for the boundary examples. Every run starts with an empty database, and a run creates roughly 150–200 lanes, well within the range.
+- Examples observe only the lanes they created, plus their relative order. A shared database cannot be emptied through the API.
+- The empty-database criterion from the walking skeleton stays as R5 and needs a fresh, empty database. This keeps that guard.
+- Each test uses lane numbers that no other test in the same run uses, in spec 0001 as well, and numbers 1 and 999 are reserved for R2.E1 and R2.E2. Numbers are unique and lanes cannot be deleted, so a reused number would be refused.
 - Concurrent duplicates are checked with 10 parallel identical requests that expect exactly one 201. This is the same pattern as spec 0001.
 - New: a create-lane slice in the lanes area.
 

@@ -25,7 +25,7 @@ Unless an example says otherwise:
 - Now is 2026-12-05 17:30 Europe/Prague (UTC+01:00).
 - All times are Europe/Prague local times on 2026-12-05.
 - Each example starts with the staff member creating the lanes it names through `POST /lanes`, and the requests use the `id`s that call returns.
-- Lane numbers in the examples ("lane 1", "lane 2") are only labels within that example. A test creates its lanes with unique numbers from the shared test helper described in spec 0002.
+- Lane numbers in the examples ("lane 1", "lane 2") are only labels within that example. Each test uses lane numbers that no other test in the same run uses, and never 1 or 999, which are reserved for R2.E1 and R2.E2 in spec 0002.
 - Any reservation that already exists in a situation is created beforehand through `POST /reservations`.
 - "Afterwards" in an expected outcome means a follow-up `POST /reservations` that shows a refused request held nothing.
 - The Guards column names the faulty behaviour the example catches.
@@ -169,11 +169,11 @@ Validation runs first; the conflict check runs only on a request that passed val
 
 The API reads now from a time provider. By default it uses the system clock. When the configuration value `Clock:FixedNow` (ISO 8601 with offset) is set, the API uses that fixed instant instead, but only outside the Production environment.
 
-- **Ordinary tests:** the integration test fixture passes `Clock__FixedNow=2026-12-05T17:30:00+01:00` to the `api` resource as an environment variable before the app is built. The `api` resource runs in Development. One fixed now applies to the whole test collection, so tests choose their dates relative to it.
-- **Production with a fixed clock:** if `Clock:FixedNow` is set while the API runs in Production, the API refuses to start. The `api` resource never becomes healthy, and its log has an error that names `Clock:FixedNow`.
+- **Outside Production:** a test starts the API with the environment variable `Clock__FixedNow=2026-12-05T17:30:00+01:00`. The fixed now applies for as long as that API instance runs, so tests choose their dates relative to it.
+- **Production with a fixed clock:** if `Clock:FixedNow` is set while the API runs in Production, the API refuses to start. It never becomes healthy, and its log has an error that names `Clock:FixedNow`.
 - **Production without a fixed clock:** the API starts with the system clock, and `/health` reports healthy.
 
-Two integration tests start the API in Production to check this: one with `Clock:FixedNow`, one without. In Production, migrations are not applied, so these tests check only startup and `/health`.
+In Production, migrations are not applied, so only startup and `/health` can be checked there.
 
 There is no per-request time override, because it would be a security hole in production.
 
@@ -199,7 +199,7 @@ There is no per-request time override, because it would be a security hole in pr
 - No overlap is guaranteed by a database exclusion constraint over lane and time range, which mirrors the domain invariant like the existing check constraints. Only the database can prevent double booking under concurrent requests.
 - The concurrency rule is checked with 10 parallel identical requests that expect exactly one 201. A correct system always passes, and a racy one fails with high probability.
 - Lanes for the examples are created through `POST /lanes` (spec 0002), not raw SQL. Acceptance tests use only the public HTTP API, and fresh lanes per test keep tests on the shared database independent, since nothing can be deleted through the API.
-- Lane numbers in the examples are labels, and tests work with the returned ids. Spec 0002 makes lane numbers unique, so tests take their numbers from its shared test helper.
+- Lane numbers in the examples are labels, and tests work with the returned ids. Spec 0002 makes lane numbers unique, so a number reused by another test would be refused.
 - "Nothing stored" is shown by a follow-up booking of the valid part that succeeds. Where a refused request has no valid part, no claim about storage is made. Internal state is not observable through the API.
 - The API gets a time provider that can be fixed through `Clock:FixedNow`, which is honoured only outside Production; in Production its presence stops startup. Integration tests run the API out of process and can only control it through configuration, and a fixed clock must never reach production silently.
 - Every Guards cell is one sentence naming the faulty behaviour the example catches. This gives the column one consistent style.
