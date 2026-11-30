@@ -2,7 +2,7 @@
 
 Reservr is a booking system for sports venues, starting with bowling.
 Goal: an empty but runnable system that an agent can start, test and
-navigate. No booking features yet.
+navigate. No reservation features yet.
 
 ## Decisions
 

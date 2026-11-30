@@ -2,7 +2,7 @@
 
 ## Problem
 
-A staff member cannot add the centre's lanes to Reservr. The only lanes that exist are ones inserted directly into the database. Without lanes, no reservation can be made (spec 0001), and acceptance tests for reservations cannot set up their situations through the public API.
+A staff member cannot add the venue's lanes to Reservr. The only lanes that exist are ones inserted directly into the database. Without lanes, no reservation can be created (spec 0001), and acceptance tests for reservations cannot set up their situations through the public API.
 
 ## Solution
 
@@ -12,16 +12,16 @@ Spec 0001 depends on this spec. It needs `POST /lanes` to return `201` with the 
 
 ## User stories
 
-1. As a staff member, I want to add a lane by its number, so that it can be reserved for customers. (R1, R2, R3)
+1. As a staff member, I want to add a lane by its number, so that it can be booked for customers. (R1, R2, R3)
 2. As a staff member, I want Reservr to refuse a lane number that is already used, so that customers and staff never see two lanes with the same number. (R4)
-3. As a staff member, I want to see all lanes ordered by number, so that I can check which lanes the centre has. (R1, R5)
+3. As a staff member, I want to see all lanes ordered by number, so that I can check which lanes the venue has. (R1, R5)
 
 ## Rules and examples
 
 Unless an example says otherwise:
 
 - Tests may share one database, and lanes cannot be deleted through the API. Each example therefore observes only the lanes it created itself: they appear in `GET /lanes` and are ordered among themselves by number. Other lanes in the response are ignored.
-- Lane numbers in the examples (42, 43, …) are labels. Each test uses lane numbers that no other test in the same run uses. Numbers 1 and 999 are reserved for R2.E1 and R2.E2.
+- Lane numbers in the examples (42, 43, …) are labels. Each test uses lane numbers that no other test in the same run uses. Numbers 1 and 999 are set aside for R2.E1 and R2.E2.
 - Any lane that already exists in a situation is created beforehand through `POST /lanes`.
 - R5 needs a fresh, empty database.
 - The Guards column names the faulty behaviour the example catches.
@@ -102,7 +102,7 @@ Every situation is set up through the API: existing lanes are created through `P
 
 - A lane has only a number for now. Name, type (for example a children's lane with bumpers) and status (active, under repair) can be added later as separate features.
 - Lane numbers are unique across the system, and a unique database index enforces this. Two lanes with the same number would confuse staff and customers, and only the database can prevent duplicates under concurrent requests.
-- Lane numbers are whole numbers from 1 to 999. The lower bound is the existing domain rule, and the upper bound catches typos, since no centre has close to 999 lanes.
+- Lane numbers are whole numbers from 1 to 999. The lower bound is the existing domain rule, and the upper bound catches typos, since no venue has close to 999 lanes.
 - The range is enforced in the lane's constructor and mirrored as a database check constraint that replaces the positive-number constraint, in one new migration together with the unique index. Domain invariants live in the constructor and are mirrored in the database.
 - Every malformed input returns 400 validation problem details keyed `number`, not the framework's default binding error. Spec 0001 needs the same error shape.
 - `3.0` and `1e2` are refused, so a whole number must be written without a decimal part or exponent.
@@ -112,7 +112,7 @@ Every situation is set up through the API: existing lanes are created through `P
 - `GET /lanes` is unchanged: its item shape equals the `POST /lanes` body, so there is one shape for a lane, and it is how a test observes that a lane was stored.
 - Examples observe only the lanes they created, plus their relative order. A shared database cannot be emptied through the API.
 - The empty-database criterion from the walking skeleton stays as R5 and needs a fresh, empty database. This keeps that guard.
-- Each test uses lane numbers that no other test in the same run uses, in spec 0001 as well, and numbers 1 and 999 are reserved for R2.E1 and R2.E2. Numbers are unique and lanes cannot be deleted, so a reused number would be refused.
+- Each test uses lane numbers that no other test in the same run uses, in spec 0001 as well, and numbers 1 and 999 are set aside for R2.E1 and R2.E2. Numbers are unique and lanes cannot be deleted, so a reused number would be refused.
 - Concurrent duplicates are checked with 10 parallel identical requests that expect exactly one 201. This is the same pattern as spec 0001.
 - New: a create-lane slice in the lanes area.
 
@@ -121,7 +121,7 @@ Every situation is set up through the API: existing lanes are created through `P
 - Changing or deleting lanes.
 - `GET /lanes/{id}`.
 - Lane name, type and status.
-- More than one centre (a lane number is unique across the whole system for now).
+- More than one venue (a lane number is unique across the whole system for now).
 - UI.
 
 ## Open questions

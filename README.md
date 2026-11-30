@@ -3,7 +3,7 @@
 Reservr is a booking system for sports venues, starting with bowling.
 
 Right now it is a walking skeleton: an empty but runnable system with one
-endpoint (`GET /lanes`) and no booking features yet. See
+endpoint (`GET /lanes`) and no reservation features yet. See
 [docs/skeleton.md](docs/skeleton.md) for the brief and the decisions behind it.
 
 ## Prerequisites

@@ -8,13 +8,15 @@ This skill takes the current conversation and your understanding of the codebase
 
 ## Process
 
-1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain vocabulary throughout the spec, and respect the decisions already recorded in its docs.
+1. Explore the repo to understand the current state of the codebase, if you haven't already. Read `GLOSSARY.md` and every ADR in `docs/adr/`; an absent file or folder means nothing is recorded there yet.
+   - **Glossary**: write every section, example and contract field in its terms, translating the conversation's other words for them. A term the conversation settled that the glossary lacks or defines differently is used as settled and recorded in Decisions with its one-sentence definition. A concept nobody has named is described in plain words, and its name goes to Open questions.
+   - **ADRs**: the spec follows every ADR in force (neither deprecated nor superseded). When the conversation settled to supersede one, record that in Decisions with the ADR's number. Any other contradiction with an ADR goes to Open questions, naming the ADR and what it blocks.
 
 2. Pick the file:
    - When the conversation revises an existing spec, edit that file in place. Existing IDs are permanent: keep them, give new rules and examples the next ID after the last one (R7 after R6, R2.E5 after R2.E4), and mark a dropped rule or example **Removed** in place, leaving its ID and text as they were.
    - Otherwise list `docs/specs/`, take the highest four-digit number and add one (`0001` when the folder is empty or missing), then add a kebab-case slug of the feature: `docs/specs/0003-lane-reservation.md`.
 
-3. Write the spec in English using the template below. It is complete when every rule, every example, every part of the contract, every decision and every unanswered question from the conversation sits in exactly one section. Then tell the user the file's path.
+3. Write the spec in English using the template below. It is complete when every rule, every example, every part of the contract, every decision and every unanswered question from the conversation sits in exactly one section, every domain term is the glossary's or recorded in Decisions, and every contradiction with an ADR is recorded. Then tell the user the file's path, and list the new or changed terms and superseded ADRs that `GLOSSARY.md` and `docs/adr/` don't reflect yet.
 
 The spec describes behaviour and decisions in prose and tables, free of source file paths and code: those go stale as soon as the code moves. HTTP methods, routes and status codes are behaviour, and belong in the contract.
 
@@ -64,7 +66,7 @@ Every expected outcome in the rule tables matches one row here. When any outcome
 
 ## Decisions
 
-One line per decision with its reason: `<decision> - <one-line reason>`. Include product choices, architectural choices, modules built or changed, and schema changes.
+One line per decision with its reason: `<decision> - <one-line reason>`. Include product choices, architectural choices, modules built or changed, schema changes, new or changed terms, and superseded ADRs.
 
 ## Out of scope
 
