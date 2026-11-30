@@ -8,7 +8,7 @@ The language of Reservr, a back-office tool used by the **Staff members** of a *
 
 **Venue**:
 A place with **Lanes** whose **Staff members** use Reservr.
-_Avoid_: Centre, sports centre, bowling centre
+_Avoid_: Centre, sports centre, bowling centre, tenant
 
 **Staff member**:
 A person who works with Reservr. Staff members create **Reservations** and, by doing so, book **Lanes** for **Customers**.
@@ -24,7 +24,7 @@ _Avoid_: User
 A single bowling lane, known to **Staff members** and **Customers** by its **Lane number**.
 
 **Lane number**:
-The number of a **Lane** as shown to **Customers**. No two lanes have the same lane number.
+The number of a **Lane** as shown to **Customers**. No two lanes of the same **Venue** have the same lane number.
 
 ### Reservations
 
