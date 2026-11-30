@@ -5,5 +5,5 @@ Reservr uses Vertical Slice Architecture, because tickets are vertical slices: o
 ## Consequences
 
 - Use cases do not reference each other, even within one area. Rules they share belong in `Reservr.Domain`.
-- CQRS divides use cases only. Commands and queries share one database and one model, and use `ReservrDbContext` directly, with no repository layer and no MediatR.
+- CQRS divides use cases and the models they work with, not storage. Commands and queries share one database and one EF Core model (`ReservrDbContext`), which they use directly, with no repository layer and no MediatR. The write model (domain entities) and the read model (response types of each query) are separate.
 - A command may return what it created: `POST /lanes` returns the lane's id and number.
