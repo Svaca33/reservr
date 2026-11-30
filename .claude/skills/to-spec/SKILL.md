@@ -1,6 +1,6 @@
 ---
 name: to-spec
-description: Turn the current conversation into a new or revised spec in docs/specs: no interview, just synthesis of what you've already discussed.
+description: "Turn the current conversation into a new or revised spec in docs/specs: no interview, just synthesis of what you've already discussed."
 disable-model-invocation: true
 ---
 
