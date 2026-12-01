@@ -44,7 +44,7 @@ Unless an example says otherwise:
 | R2.E4 | — | Create lane 1000 | 400; error on `number` | A number above the upper bound is accepted. |
 | R2.E5 | — | Create lane -3 | 400; error on `number`. `GET /lanes` then contains no lane with number -3 | A negative number is accepted or stored. |
 
-### R3 - A request whose `number` is missing or not a whole-number JSON literal is refused like an out-of-range number, a body that is not a JSON object is refused as a whole, and unknown fields are ignored.
+### R3 - A request whose `number` is missing or not a whole-number JSON literal is refused like an out-of-range number; unknown fields are ignored.
 
 | ID | Situation | Action | Expected outcome | Guards |
 |---|---|---|---|---|
@@ -55,7 +55,6 @@ Unless an example says otherwise:
 | R3.E5 | — | Send `{ "number": 3.0 }` | 400; error on `number` | A number written with a decimal part is accepted as whole. |
 | R3.E6 | — | Send `{ "number": 1e2 }` | 400; error on `number` | A number in exponent notation is accepted. |
 | R3.E7 | No lane has number 48 | Send `{ "number": 48, "name": "x" }` | 201; body `{ id, number: 48 }` | An unknown field makes the request fail. |
-| R3.E8 | — | Send the body `{`; separately, an empty body; separately, `[]`; separately, `null` (all with a JSON content type) | Each: 400; error on `$` | A body that is not readable yields the framework's default error or 500. |
 
 ### R4 - Lane numbers are unique, even when requests arrive at the same moment.
 
@@ -87,7 +86,6 @@ Inputs (JSON body):
 |---|---|
 | Created | `201 Created`, `Location: /lanes/{id}`. The body is `{ id, number }`. |
 | Invalid input (out of range, missing, null, not a whole-number literal) | `400 Bad Request`, validation problem details with an error keyed `number`. |
-| Body that is not a JSON object (not readable, empty, an array, null) | `400 Bad Request`, validation problem details with an error keyed `$`. |
 | Number already used | `409 Conflict`, problem details with `laneId`, the id of the lane that already has the number. |
 
 ### List lanes
@@ -106,8 +104,7 @@ Every situation is set up through the API: existing lanes are created through `P
 - Lane numbers are unique across the system, and a unique database index enforces this. Two lanes with the same number would confuse staff and customers, and only the database can prevent duplicates under concurrent requests.
 - Lane numbers are whole numbers from 1 to 999. The lower bound is the existing domain rule, and the upper bound catches typos, since no venue has close to 999 lanes.
 - The range is enforced in the lane's constructor and mirrored as a database check constraint that replaces the positive-number constraint, in one new migration together with the unique index. Domain invariants live in the constructor and are mirrored in the database.
-- A malformed `number` returns 400 validation problem details keyed `number`, not the framework's default binding error. Spec 0001 needs the same error shape.
-- A body that is not a JSON object returns 400 validation problem details keyed `$`. Spec 0001 does the same, so both operations report it alike.
+- Every malformed input returns 400 validation problem details keyed `number`, not the framework's default binding error. Spec 0001 needs the same error shape.
 - `3.0` and `1e2` are refused, so a whole number must be written without a decimal part or exponent.
 - Unknown fields are ignored. Future additions to the body should not break older callers.
 - A duplicate number returns 409 with the existing lane's id, so the staff member sees at once which lane the number belongs to. Inside the back office this reveals nothing sensitive.
