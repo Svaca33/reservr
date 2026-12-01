@@ -104,7 +104,7 @@ Every situation is set up through the API: existing lanes are created through `P
 - Lane numbers are unique across the system, and a unique database index enforces this. Two lanes with the same number would confuse staff and customers, and only the database can prevent duplicates under concurrent requests.
 - Lane numbers are whole numbers from 1 to 999. The lower bound is the existing domain rule, and the upper bound catches typos, since no venue has close to 999 lanes.
 - The range is enforced in the lane's constructor and mirrored as a database check constraint that replaces the positive-number constraint, in one new migration together with the unique index. Domain invariants live in the constructor and are mirrored in the database.
-- Every malformed input returns 400 validation problem details keyed `number`, not the framework's default binding error. Spec 0001 needs the same error shape.
+- Every malformed input returns 400 validation problem details keyed `number`, not the framework's default binding error.
 - `3.0` and `1e2` are refused, so a whole number must be written without a decimal part or exponent.
 - Unknown fields are ignored. Future additions to the body should not break older callers.
 - A duplicate number returns 409 with the existing lane's id, so the staff member sees at once which lane the number belongs to. Inside the back office this reveals nothing sensitive.
