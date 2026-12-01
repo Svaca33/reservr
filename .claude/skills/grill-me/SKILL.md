@@ -4,7 +4,13 @@ description: Relentless interview that turns a plan into a design tree and an ex
 disable-model-invocation: true
 ---
 
-Interview the user relentlessly until you reach a shared understanding, held in two shapes: a **design tree** of decisions and an **example map** of the rules those decisions produce. Your only output is messages in this conversation; the user turns them into a spec afterwards with `/to-spec`.
+Interview the user relentlessly until you reach a shared understanding, held in two shapes: a **design tree** of the decisions in scope and an **example map** of the rules those decisions produce. Your only output is messages in this conversation; the user turns them into a spec afterwards with `/to-spec`.
+
+## Scope
+
+The first round sets the **scope**: what belongs in the spec and what doesn't. Scope questions are the whole frontier until the user answers them; the design tree grows only from what is in scope.
+
+Record each thing out of scope as one line under **Out of scope**. That line is where it ends: it grows no questions, rules or examples. Do the same with anything out of scope that comes up in a later round.
 
 ## Design tree
 
@@ -43,10 +49,12 @@ Before the first round, read `GLOSSARY.md` and every ADR in `docs/adr/`. An abse
 
 ## Example map
 
-Each settled decision yields one or more **rules**. Give every rule its key examples, each a concrete case with real values and its outcome:
+Each settled decision yields one or more **rules**. Give every rule its key examples, each a concrete case with real values and its outcome.
+
+Every example passes the **harm test**: a different outcome would harm the venue's operation or break the contract. A case that fails it follows the framework's default behaviour and gets no question, rule or example. Look for the cases that pass among:
 
 - the typical case the rule exists for;
-- the **boundaries**: the case just inside and just outside every limit the rule sets (exactly at closing time, one minute past it);
+- the **boundaries**: the case just inside and just outside a limit the rule sets (exactly at closing time, one minute past it);
 - the **rejected** cases: what the system refuses, and what the refusal looks like.
 
 Number examples within their rule: R3.E1, R3.E2, ... When the conversation revises an existing spec in `docs/specs/`, keep its IDs and continue each numbering after its last ID.
@@ -55,13 +63,16 @@ When an outcome depends on the current time, the example's situation states **no
 
 Examples are decisions too. Put each example whose outcome the rule leaves ambiguous to the user as a frontier question, with your proposed outcome as the recommendation. Boundaries are where hidden decisions surface; each new decision becomes a branch of the tree.
 
-Close every round with the rules and examples added or changed in it, then the full running list of open questions:
+Close every round with the rules and examples added or changed in it, then the full running lists of what is out of scope and of the open questions:
 
 ```
 📋 **R3** - <rule>
 - ✅ **R3.E1** <typical example> → <outcome>
 - 📏 **R3.E2** <boundary example> → <outcome>
 - ❌ **R3.E3** <rejected example> → <how it is refused>
+
+🚫 **Out of scope**
+- <one line>
 
 ❔ **Open questions**
 - **O1** - <question> (who could answer; parks Q7, R4)
@@ -77,4 +88,4 @@ For every situation, name the public operations that set it up. When a piece of 
 
 ## Done
 
-The session is done when the frontier is empty: every branch of the design tree visited, every rule carrying its typical, boundary and rejected examples, every situation set up through the interface, every outcome mapped to a response in the contract, every domain term taken from the glossary or settled in this session, every contradiction with an ADR settled, every unknown recorded as an open question, nothing silently assumed. Then present the whole picture in one message: the decisions (with new or changed terms and superseded ADRs marked as such), the full example map, the contract, and the open questions. Ask the user to confirm you have reached a shared understanding; once they do, point them to `/to-spec`.
+The session is done when the frontier is empty: the scope settled, everything out of scope recorded as one line, every branch of the design tree visited, every rule carrying exactly the examples that pass the harm test, every situation set up through the interface, every outcome mapped to a response in the contract, every domain term taken from the glossary or settled in this session, every contradiction with an ADR settled, every unknown recorded as an open question, nothing silently assumed beyond the framework's default behaviour. Then present the whole picture in one message: the decisions (with new or changed terms and superseded ADRs marked as such), the full example map, the contract, what is out of scope, and the open questions. Ask the user to confirm you have reached a shared understanding; once they do, point them to `/to-spec`.

@@ -4,7 +4,7 @@ description: "Turn the current conversation into a new or revised spec in docs/s
 disable-model-invocation: true
 ---
 
-This skill takes the current conversation and your understanding of the codebase and writes a spec. Synthesize what the conversation already settled and ask the user nothing. Whatever it left unsettled goes to **Open questions**, never to your own answer.
+This skill takes the current conversation and your understanding of the codebase and writes a spec. Synthesize what the conversation already settled and ask the user nothing. Whatever it left unsettled in scope goes to **Open questions**, never to your own answer. Whatever is out of scope goes only to **Out of scope**.
 
 ## Process
 
@@ -46,7 +46,7 @@ Numbered rules (R1, R2, ...). Each rule is one sentence, followed by a table of 
 |---|---|---|---|---|
 | R1.E1 | <state before, with concrete data> | <what an actor does> | <what the actor observes> | <the mistake this example catches> |
 
-Every rule carries its typical case, its **boundaries** (just inside and just outside each limit) and its **rejected** cases. Use concrete data, dates and times: "Lane 3 is booked on Saturday 2026-12-05 18:00–19:00", never "a lane with an existing booking". When the outcome depends on the current time, the situation states **now** with its time zone: "Now is 2026-12-05 17:30 Europe/Prague". Every expected outcome is observable from outside the system: a response the actor gets, or what a later query shows, never internal state. An example whose outcome the conversation left open goes to Open questions instead of the table.
+Every rule carries the examples agreed in the conversation. Use concrete data, dates and times: "Lane 3 is booked on Saturday 2026-12-05 18:00–19:00", never "a lane with an existing booking". When the outcome depends on the current time, the situation states **now** with its time zone: "Now is 2026-12-05 17:30 Europe/Prague". Every expected outcome is observable from outside the system: a response the actor gets, or what a later query shows, never internal state. An example whose outcome the conversation left open goes to Open questions instead of the table.
 
 ## Interface
 
@@ -70,7 +70,7 @@ One line per decision with its reason: `<decision> - <one-line reason>`. Include
 
 ## Out of scope
 
-What this spec deliberately leaves out.
+What this spec deliberately leaves out, one line each. Every other section covers only what is in scope.
 
 ## Open questions
 
