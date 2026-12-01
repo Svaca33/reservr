@@ -23,4 +23,4 @@ SOFTWARE.
 ---
 Adapted from the to-tickets skill in https://github.com/mattpocock/skills (commit bbadaa631c37af594e5a05c9cefacd9956136b18):
 - https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/engineering/to-tickets/SKILL.md
-Changes: takes specs from docs/specs as input; references their examples and contract by ID instead of writing acceptance criteria; added a coverage table and an order for parallel tickets that change the same slice or the database schema; publishes GitHub issues without a label.
+Changes: takes specs from docs/specs as input; references their examples and contract by ID instead of writing acceptance criteria; sized tickets as one slice (use case) each; added a coverage table and an order for parallel tickets that change the same slice or the database schema; publishes GitHub issues without a label.

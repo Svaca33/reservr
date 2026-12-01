@@ -31,12 +31,17 @@ Find out which slices exist, which ones the specs add or change, which changes n
 
 Every ticket is a **tracer bullet**:
 
-- It cuts a narrow but COMPLETE path through every layer (schema, domain, API, tests).
+- It cuts a COMPLETE path through every layer its behaviour needs (schema, domain, API, tests).
 - It is demoable or verifiable on its own through the spec's Interface.
-- It changes one slice where the behaviour allows it.
 - It fits in a single fresh context window.
 
-Prefactoring comes first, as its own tickets that block the ones they make easier. They keep behaviour unchanged and own no examples.
+**Size.** The natural size of a ticket is one whole slice, with all the rules and examples the specs give it.
+
+- **Merge** tickets that would change the same slice and have to run one after the other, whether a blocking edge or contention on that slice orders them. When a merge closes a cycle of blocking edges, merge the whole cycle.
+- **Split** a slice only when its ticket can't fit in a single fresh context window. Cut it by rules, so that each part is still a tracer bullet, and give the reason: what makes the whole slice too big.
+- A ticket **without a slice** is fine when what it delivers lives outside every slice, such as a setting for the clock.
+
+Prefactoring inside a slice belongs to that slice's ticket. Prefactoring of shared code comes first, as its own tickets that block the ones they make easier. Those keep behaviour unchanged and own no examples.
 
 **Wide refactors are the exception.** A **wide refactor** is one mechanical change (rename a column, retype a shared symbol) whose **blast radius** fans across the whole codebase, so a single edit breaks call sites everywhere at once and no tracer bullet can land green. Sequence it as **expand-contract**. First expand: add the new form beside the old so nothing breaks. Then migrate the call sites over in batches sized by blast radius (per project, per area), each batch its own ticket blocked by the expand, keeping CI green batch to batch because the old form still exists. Finally contract: delete the old form once no caller remains, in a ticket blocked by every migrate batch. When even the batches can't stay green alone, keep the sequence but let them share an integration branch that all block a final integrate-and-verify ticket; green is promised only there.
 
@@ -53,7 +58,7 @@ Prefactoring comes first, as its own tickets that block the ones they make easie
 
 Propose the order to do each contended pair in, with the reason, and number the tickets in that order.
 
-The draft is done when every example has one owner, every edge is justified, and every parallel pair has been checked for contention on a slice and on the schema.
+The draft is done when every example has one owner, every edge is justified, every slice is changed by one ticket or by parts split for a stated reason (wide refactors aside), and every parallel pair has been checked for contention on a slice and on the schema.
 
 ### 4. Quiz the user
 
@@ -64,7 +69,8 @@ Present the breakdown:
    - **Blocked by**: which tickets must complete first, and why
    - **What it delivers**: the end-to-end behaviour this ticket makes work
    - **Spec**: its rules, examples and part of the Interface section, by ID and name
-   - **Slices**: the slices it adds or changes
+   - **Slices**: the slices it adds or changes; or "None"
+   - **Split**: only on a part of a split slice: why the whole slice doesn't fit in a single fresh context window
    - **Schema**: what its EF migration changes; or "None"
 2. **Contention**: every contended pair, what it contends on (the slice, the schema or both), the proposed order and its reason; or "None".
 3. **Coverage**: one row per example, plus the totals of examples, missing and duplicates. Take the rows from the spec files by searching for `^\| R\d+\.E\d+`, and only then fill in owners from the tickets, so a forgotten example shows up as a row without an owner. An example owned by an existing issue shows its `#number`.
@@ -86,7 +92,7 @@ Ask the user:
 - Should any tickets be merged or split further?
 - Do you agree with the proposed order of each contended pair?
 
-Every change the user makes reshapes the draft: recheck the edges, numbering, contention and coverage, and present the whole breakdown again. Iterate until the user explicitly approves a breakdown whose coverage has no missing and no duplicate example. Publish only after that approval.
+Every change the user makes reshapes the draft: recheck the size, edges, numbering, contention and coverage, and present the whole breakdown again. Iterate until the user explicitly approves a breakdown whose coverage has no missing and no duplicate example. Publish only after that approval.
 
 ### 5. Publish to GitHub
 
