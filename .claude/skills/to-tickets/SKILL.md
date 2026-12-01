@@ -21,7 +21,10 @@ The spec is the **single source of truth** for behaviour. A ticket points into i
 - Run `git fetch`, then compare each spec with its version on `origin/main`. An agent working a ticket reads the spec from there, so tell the user about any difference in step 4.
 - Read the issues already published: `gh issue list --state all --limit 1000 --json number,title,state,stateReason,body`. An issue that owns examples of a given spec keeps them, and an open one can block new tickets. An issue closed as not planned owns nothing.
 
-Collect **spec problems** as you go: a gap, a contradiction with another spec or an ADR, an open question that blocks a rule. Each one goes to the user in step 4 and is settled in the spec, never in a ticket.
+Collect **spec problems** as you go and sort each one:
+
+- A **spec blocker** is a contradiction (within the spec, with another spec or with an ADR), an example that can't be verified, or a problem that would cause real harm. It goes to the user in step 4 and is settled in the spec, never in a ticket.
+- Every other problem is **later**: list it in step 4, leave the spec as it is and let publishing go ahead.
 
 ### 2. Explore the codebase
 
@@ -83,7 +86,7 @@ Present the breakdown:
    | 0002 R4.E4 | Removed |
 
    Below the table, list every Interface part no ticket references.
-4. **Spec problems**: each with the tickets it affects; or "None".
+4. **Spec problems**, in two lists: spec blockers, each with its kind and the tickets it affects; and later, one line each. Write "None" for an empty list.
 
 Ask the user:
 
@@ -92,7 +95,7 @@ Ask the user:
 - Should any tickets be merged or split further?
 - Do you agree with the proposed order of each contended pair?
 
-Every change the user makes reshapes the draft: recheck the size, edges, numbering, contention and coverage, and present the whole breakdown again. Iterate until the user explicitly approves a breakdown whose coverage has no missing and no duplicate example. Publish only after that approval.
+Every change the user makes reshapes the draft: recheck the size, edges, numbering, contention and coverage, and present the whole breakdown again. Iterate until the user explicitly approves a breakdown whose coverage has no missing and no duplicate example and whose spec blockers are all settled in the spec. Publish only after that approval.
 
 ### 5. Publish to GitHub
 

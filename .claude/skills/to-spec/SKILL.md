@@ -4,7 +4,7 @@ description: "Turn the current conversation into a new or revised spec in docs/s
 disable-model-invocation: true
 ---
 
-This skill takes the current conversation and your understanding of the codebase and writes a spec. Synthesize what the conversation already settled and ask the user nothing. Whatever it left unsettled goes to **Open questions**, never to your own answer.
+This skill takes the current conversation and your understanding of the codebase and writes a spec. Synthesize what the conversation already settled and ask the user nothing. Whatever it left unsettled in scope goes to **Open questions**, never to your own answer. Whatever is out of scope goes only to **Out of scope**.
 
 ## Process
 
@@ -70,7 +70,7 @@ One line per decision with its reason: `<decision> - <one-line reason>`. Include
 
 ## Out of scope
 
-What this spec deliberately leaves out.
+What this spec deliberately leaves out, one line each. Every other section covers only what is in scope.
 
 ## Open questions
 
