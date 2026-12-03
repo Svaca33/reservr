@@ -34,8 +34,8 @@ Vertical Slice Architecture. One ticket should touch one slice, so parallel agen
 
 ## Integration tests
 
-`tests/Reservr.IntegrationTests` starts the whole AppHost once per test collection (`ReservrAppFixture`) and calls the API over HTTP. All tests share one database, so each test that writes data seeds it with raw SQL through `fixture.DatabaseConnectionString` (snake_case table names) and deletes it in a `finally`, leaving the database empty for the others.
+`tests/Reservr.IntegrationTests` starts the whole AppHost once per test collection (`ReservrAppFixture`) and calls the API over HTTP. The integration tests outside `Acceptance` share one database, so each one that writes data seeds it with raw SQL through `fixture.DatabaseConnectionString` (snake_case table names) and deletes it in a `finally`, leaving the database empty for the others.
 
 ## Acceptance tests
 
-Acceptance and holdout tests use only the public HTTP API.
+Acceptance tests live in `tests/Reservr.IntegrationTests/Acceptance`, in their own collection with its own app and database, and use only the public HTTP API, as holdout tests do (ADR 0003). Tests in this project never run in parallel (`CollectionBehavior`): two apps starting at once build the API concurrently and fail. The `Acceptance` folder, its fixture and the `CollectionBehavior` attribute don't exist yet; the first ticket that needs acceptance tests creates them.
