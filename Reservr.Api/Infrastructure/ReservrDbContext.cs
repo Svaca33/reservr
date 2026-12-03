@@ -7,6 +7,10 @@ public sealed class ReservrDbContext(DbContextOptions<ReservrDbContext> options)
 {
     public DbSet<Lane> Lanes => Set<Lane>();
 
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+
+    public DbSet<LaneBooking> LaneBookings => Set<LaneBooking>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Each entity has its own IEntityTypeConfiguration in this folder,

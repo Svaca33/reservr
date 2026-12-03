@@ -3,6 +3,7 @@ using Reservr.Api.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddClock();
 builder.AddNpgsqlDbContext<ReservrDbContext>(connectionName: "reservr");
 
 var app = builder.Build();
