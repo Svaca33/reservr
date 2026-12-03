@@ -38,4 +38,4 @@ Vertical Slice Architecture. One ticket should touch one slice, so parallel agen
 
 ## Acceptance tests
 
-Acceptance tests live in `tests/Reservr.IntegrationTests/Acceptance`, in their own collection with its own app and database, and use only the public HTTP API, as holdout tests do (ADR 0003). Tests in this project never run in parallel (`CollectionBehavior`): two apps starting at once build the API concurrently and fail. The `Acceptance` folder, its fixture and the `CollectionBehavior` attribute don't exist yet; the first ticket that needs acceptance tests creates them.
+Acceptance tests live in `tests/Reservr.IntegrationTests/Acceptance`, in their own collection with its own app and database, and use only the public HTTP API, as holdout tests do (ADR 0003). Tests in this project never run in parallel (`CollectionBehavior`): two apps starting at once build the API concurrently and fail.
