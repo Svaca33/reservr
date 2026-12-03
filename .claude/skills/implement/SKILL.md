@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 Implement the ticket whose issue number is in the arguments. When the arguments hold no single issue number, ask for one. Any further arguments are IDs of failed holdout examples (`Spec0002 R4.E3`).
 
+Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command.
+
 ## 1. Check the ticket
 
 Run `git fetch origin`, then read the issue with `gh issue view <number>` and state its title. Check every issue under **Blocked by** with `gh issue view <blocker> --json state`. A blocker is done when it is closed or, in branch mode, when its number is already in this branch's `holdout-tickets.txt`. When any blocker is not done, stop and tell the user which ones.
