@@ -11,6 +11,8 @@ Take one spec to a single checked PR that implements all its tickets. The argume
 
 The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names.
 
+Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command. Your working directory stays in `reservr`; reach `../reservr-holdout` by path, and run git there as `git -C ../reservr-holdout <command>`.
+
 ## 1. Check the start
 
 Stop at the first failed check and tell the user which one and why:

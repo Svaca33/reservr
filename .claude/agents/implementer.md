@@ -7,7 +7,7 @@ skills:
 disallowedTools: Agent
 hooks:
   PreToolUse:
-    - matcher: "*"
+    - matcher: "Read|Write|Edit|NotebookEdit|Glob|Grep|Bash"
       hooks:
         - type: command
           command: "if grep -qi 'reservr-holdout'; then echo 'Blocked: the holdout stays unseen. Work from the spec.' >&2; exit 2; fi"

@@ -7,7 +7,7 @@
                     {
                         "type": "command",
                         "if": "Bash(git commit *)",
-                        "command": "dotnet test tests/Reservr.Domain.Tests --nologo -v q 1>&2 && dotnet test tests/Reservr.ArchitectureTests --nologo -v q 1>&2 || exit 2"
+                        "command": "[ \"$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)\" = \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)\" ] || exit 0; cd \"$(git rev-parse --show-toplevel)\" && dotnet test tests/Reservr.Domain.Tests --nologo -v q 1>&2 && dotnet test tests/Reservr.ArchitectureTests --nologo -v q 1>&2 || exit 2"
                     }
                 ]
             }
@@ -24,6 +24,18 @@
         ]
     },
     "permissions": {
+        "allow": [
+            "Bash(dotnet build)",
+            "Bash(dotnet build *)",
+            "Bash(dotnet test)",
+            "Bash(dotnet test *)",
+            "Bash(git add *)",
+            "Bash(git commit *)",
+            "Bash(git -C ../reservr-holdout add *)",
+            "Bash(git -C ../reservr-holdout commit *)",
+            "Bash(gh pr create *)",
+            "Bash(gh pr checks *)"
+        ],
         "deny": ["Read(./.env)", "Read(./.env.*)", "Bash(gh pr merge *)"]
     }
 }
