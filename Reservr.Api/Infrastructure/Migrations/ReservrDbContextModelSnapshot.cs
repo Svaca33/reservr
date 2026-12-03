@@ -34,9 +34,13 @@ namespace Reservr.Api.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ux_lanes_number");
+
                     b.ToTable("lanes", null, t =>
                         {
-                            t.HasCheckConstraint("ck_lanes_number_positive", "number > 0");
+                            t.HasCheckConstraint("ck_lanes_number_range", "number BETWEEN 1 AND 999");
                         });
                 });
 #pragma warning restore 612, 618
