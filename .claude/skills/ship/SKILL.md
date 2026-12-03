@@ -1,0 +1,71 @@
+---
+name: ship
+description: Ship one spec, from writing it after grill-me to one checked PR of all its tickets, without merging.
+argument-hint: "[<spec path>]"
+disable-model-invocation: true
+---
+
+# Ship
+
+Take one spec to a single checked PR that implements all its tickets. The argument is the spec's path. Without one, you run in the session that has just finished grill-me, and write the spec from it.
+
+The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names.
+
+## 1. Check the start
+
+Stop at the first failed check and tell the user which one and why:
+
+- `reservr` is on `main`, `git status --porcelain` is empty, and after `git fetch origin` HEAD equals `origin/main`.
+- `../reservr-holdout` passes the same check against its own `origin/main`.
+- `docker info` succeeds.
+- With an argument, the spec exists at that path.
+
+Then create the **branch** from `main`: `git switch -c ship-<spec file name without .md>`. Without an argument, pick the file name first, as step 2 of `.claude/skills/to-spec/SKILL.md` does.
+
+## 2. Write the spec
+
+Without an argument, read `.claude/skills/to-spec/SKILL.md` and follow it to write the spec from this session's conversation. While the spec holds an open question or a contradiction (within itself, with another spec or with an ADR), stop and ask the user, then settle the answers in the spec. Commit the spec.
+
+In both cases push the branch (`git push -u origin <branch>`): holdout-author reads the spec from it.
+
+## 3. Tickets
+
+The **tickets** are the open issues whose body names the spec's path (`gh issue list --state open --limit 1000 --json number,title,body`). When there are none, read `.claude/skills/to-tickets/SKILL.md` and follow it for the spec, publishing as soon as the draft is done instead of waiting for approval. The spec differs from `origin/main` by design. When to-tickets finds a spec blocker, stop and ask the user, settle the answer in the spec, commit, push and redraft.
+
+When a ticket is blocked by an open issue outside the tickets, stop and tell the user which.
+
+## 4. Holdout tests
+
+For each ticket in turn (they all push to the same `main`), launch the `holdout-author` subagent with the prompt `<issue number> <branch>` and wait for its report. When its `Problem:` is anything but `None`, stop and pass the problem on.
+
+## 5. Implementation
+
+Implement the tickets one at a time, each after every ticket under its **Blocked by**. For each:
+
+1. Launch the `implementer` subagent with the prompt `<issue number>`. On the branch it commits and opens no PR. When any implementer stops on a question or a reason, stop and pass it on.
+2. Run `bash ../reservr-holdout/run.sh holdout-tickets.txt`. When it reports a failure, launch a new `implementer` with the prompt `<issue number> <failed IDs run.sh printed>` and run `run.sh` again.
+3. When two such fix rounds leave `run.sh` failing, stop and report the failed IDs for the user to judge.
+
+The ticket is done when `run.sh` passes.
+
+## 6. Check the PR
+
+Push the branch and open one PR with a line `Closes #<n>` for every ticket. Wait for CI with `gh pr checks <pr> --watch`, then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
+
+- `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing.
+- The body contains `Closes #<n>` for every ticket.
+- The diff of `holdout-tickets.txt` adds exactly one line per ticket, its number, and removes nothing.
+- No changed path starts with `.github/` or `.claude/`, and the only changed path under `docs/` is the spec.
+
+Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
+
+## 7. Report
+
+- the PR link and the tickets with their links
+- per ticket, the holdout test IDs and which were red before the implementation
+- each point of step 6: passed, or failed and why
+- the changed or deleted tests, or "None"
+- the terms and ADRs to-spec listed as not yet reflected, and the spec problems to-tickets filed as later
+- anything else that failed along the way
+
+The user merges the PR.
