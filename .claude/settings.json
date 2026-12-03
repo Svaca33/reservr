@@ -33,6 +33,7 @@
             "Bash(git commit *)",
             "Bash(git -C ../reservr-holdout add *)",
             "Bash(git -C ../reservr-holdout commit *)",
+            "Bash(git -C ../reservr-holdout push origin main)",
             "Bash(gh pr create *)",
             "Bash(gh pr checks *)"
         ],
