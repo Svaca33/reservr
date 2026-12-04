@@ -54,6 +54,10 @@ namespace Reservr.Api.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("end");
 
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_cancelled");
+
                     b.Property<Guid>("LaneId")
                         .HasColumnType("uuid")
                         .HasColumnName("lane_id");
@@ -101,6 +105,10 @@ namespace Reservr.Api.Infrastructure.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("customer_phone");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_cancelled");
 
                     b.Property<string>("Note")
                         .HasMaxLength(500)

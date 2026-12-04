@@ -57,6 +57,15 @@ public sealed class LaneBooking
     /// <summary>The end of the time range (not included), in UTC.</summary>
     public DateTimeOffset End { get; private set; }
 
+    /// <summary>
+    /// Whether the reservation of this lane booking is cancelled, so that it no longer
+    /// occupies its lane. Kept on the lane booking because the database constraint that
+    /// prevents conflicts can only look at the lane booking's own row.
+    /// </summary>
+    public bool IsCancelled { get; private set; }
+
+    internal void Cancel() => IsCancelled = true;
+
     /// <summary>Whether <paramref name="time"/> is on a whole or half hour of the venue's local time.</summary>
     public static bool IsOnGrid(DateTimeOffset time) =>
         TimeZoneInfo.ConvertTime(time, VenueTimeZone).DateTime.TimeOfDay.Ticks % Grid.Ticks == 0;
