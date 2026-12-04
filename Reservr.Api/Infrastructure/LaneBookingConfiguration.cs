@@ -8,7 +8,8 @@ internal sealed class LaneBookingConfiguration : IEntityTypeConfiguration<LaneBo
 {
     /// <summary>
     /// The exclusion constraint that keeps lane bookings on one lane from overlapping, also
-    /// under concurrent requests. EF Core cannot model it, so the migration creates it in SQL.
+    /// under concurrent requests. Lane bookings of cancelled reservations are left out.
+    /// EF Core cannot model it, so the migrations create it in SQL.
     /// </summary>
     public const string NoConflictConstraintName = "ex_lane_bookings_no_conflict";
 
@@ -30,6 +31,7 @@ internal sealed class LaneBookingConfiguration : IEntityTypeConfiguration<LaneBo
         builder.Property(b => b.LaneId).HasColumnName("lane_id");
         builder.Property(b => b.Start).HasColumnName("start");
         builder.Property(b => b.End).HasColumnName("end");
+        builder.Property(b => b.IsCancelled).HasColumnName("is_cancelled");
 
         builder.HasOne<Lane>()
             .WithMany()

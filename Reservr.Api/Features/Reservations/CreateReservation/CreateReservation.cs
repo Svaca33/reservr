@@ -211,7 +211,7 @@ public sealed class CreateReservation : IEndpoint
         return bookings;
     }
 
-    /// <summary>The lane bookings of <paramref name="reservation"/> that overlap a stored lane booking on the same lane, in the order of the request.</summary>
+    /// <summary>The lane bookings of <paramref name="reservation"/> that overlap a stored lane booking on the same lane, in the order of the request. Lane bookings of cancelled reservations no longer occupy their lanes and are left out.</summary>
     private static async Task<LaneBookingResponse[]> FindConflictsAsync(
         ReservrDbContext db, Reservation reservation, CancellationToken cancellationToken)
     {
@@ -220,7 +220,7 @@ public sealed class CreateReservation : IEndpoint
         var to = reservation.LaneBookings.Max(b => b.End);
         var stored = await db.LaneBookings
             .AsNoTracking()
-            .Where(b => laneIds.Contains(b.LaneId) && b.Start < to && b.End > from)
+            .Where(b => !b.IsCancelled && laneIds.Contains(b.LaneId) && b.Start < to && b.End > from)
             .Select(b => new { b.LaneId, b.Start, b.End })
             .ToListAsync(cancellationToken);
 

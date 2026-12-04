@@ -99,6 +99,43 @@ public sealed class Reservation
     /// <summary>The lane bookings, in the order they were given.</summary>
     public IReadOnlyList<LaneBooking> LaneBookings => _laneBookings;
 
+    /// <summary>Whether a staff member has cancelled the reservation. A cancelled reservation is kept, but its lane bookings no longer occupy their lanes.</summary>
+    public bool IsCancelled { get; private set; }
+
+    /// <summary>The start of the earliest lane booking.</summary>
+    public DateTimeOffset Start => _laneBookings.Min(b => b.Start);
+
+    /// <summary>
+    /// Whether <see cref="Cancel"/> succeeds at <paramref name="now"/>: the reservation is
+    /// already cancelled, or now is before the start of its earliest lane booking. A lane
+    /// booking that starts exactly now has started.
+    /// </summary>
+    public bool CanBeCancelled(DateTimeOffset now) => IsCancelled || now < Start;
+
+    /// <summary>
+    /// Cancels the reservation, so that its lane bookings stop occupying their lanes.
+    /// Cancelling a cancelled reservation changes nothing.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The earliest lane booking starts at or before <paramref name="now"/>.</exception>
+    public void Cancel(DateTimeOffset now)
+    {
+        if (IsCancelled)
+        {
+            return;
+        }
+
+        if (!CanBeCancelled(now))
+        {
+            throw new InvalidOperationException("A reservation can be cancelled only before its earliest lane booking starts.");
+        }
+
+        IsCancelled = true;
+        foreach (var booking in _laneBookings)
+        {
+            booking.Cancel();
+        }
+    }
+
     /// <summary>Trims surrounding white space; text that is empty after trimming counts as not given (null).</summary>
     public static string? Normalize(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

@@ -22,6 +22,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(r => r.CustomerPhone).HasColumnName("customer_phone").HasMaxLength(Reservation.MaxCustomerPhoneLength);
         builder.Property(r => r.CustomerEmail).HasColumnName("customer_email").HasMaxLength(Reservation.MaxCustomerEmailLength);
         builder.Property(r => r.Note).HasColumnName("note").HasMaxLength(Reservation.MaxNoteLength);
+        builder.Property(r => r.IsCancelled).HasColumnName("is_cancelled");
 
         builder.HasMany(r => r.LaneBookings)
             .WithOne()
