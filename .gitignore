@@ -20,6 +20,8 @@
 mono_crash.*
 
 # Build results
+# The Stop hook builds here, apart from bin/ and obj/, so it never collides with running tests
+.stop-hook-build/
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/

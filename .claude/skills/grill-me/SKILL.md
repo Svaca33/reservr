@@ -1,10 +1,10 @@
 ---
 name: grill-me
-description: Relentless interview that turns a plan into a design tree and an example map, ready for /to-spec.
+description: Relentless interview that turns a plan into a design tree and an example map, ready for /ship in the same session.
 disable-model-invocation: true
 ---
 
-Interview the user relentlessly until you reach a shared understanding, held in two shapes: a **design tree** of the decisions in scope and an **example map** of the rules those decisions produce. Your only output is messages in this conversation; the user turns them into a spec afterwards with `/to-spec`.
+Interview the user relentlessly until you reach a shared understanding, held in two shapes: a **design tree** of the decisions in scope and an **example map** of the rules those decisions produce. Your only output is messages in this conversation; afterwards the user runs `/ship` in this same session, which writes the spec from them.
 
 ## Scope
 
@@ -88,4 +88,4 @@ For every situation, name the public operations that set it up. When a piece of 
 
 ## Done
 
-The session is done when the frontier is empty: the scope settled, everything out of scope recorded as one line, every branch of the design tree visited, every rule carrying exactly the examples that pass the harm test, every situation set up through the interface, every outcome mapped to a response in the contract, every domain term taken from the glossary or settled in this session, every contradiction with an ADR settled, every unknown recorded as an open question, nothing silently assumed beyond the framework's default behaviour. Then present the whole picture in one message: the decisions (with new or changed terms and superseded ADRs marked as such), the full example map, the contract, what is out of scope, and the open questions. Ask the user to confirm you have reached a shared understanding; once they do, point them to `/to-spec`.
+The session is done when the frontier is empty: the scope settled, everything out of scope recorded as one line, every branch of the design tree visited, every rule carrying exactly the examples that pass the harm test, every situation set up through the interface, every outcome mapped to a response in the contract, every domain term taken from the glossary or settled in this session, every contradiction with an ADR settled, every unknown recorded as an open question, nothing silently assumed beyond the framework's default behaviour. Then present the whole picture in one message: the decisions (with new or changed terms and superseded ADRs marked as such), the full example map, the contract, what is out of scope, and the open questions. Ask the user to confirm you have reached a shared understanding. Once they do, point them to `/ship` without an argument, in this same session. It writes the spec from this conversation with to-spec, so a separate `/to-spec` is not needed.

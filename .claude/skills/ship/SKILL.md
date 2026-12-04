@@ -28,7 +28,14 @@ Then create the **branch** from `main`: `git switch -c ship-<spec file name with
 
 Without an argument, read `.claude/skills/to-spec/SKILL.md` and follow it to write the spec from this session's conversation. While the spec holds an open question or a contradiction (within itself, with another spec or with an ADR), stop and ask the user, then settle the answers in the spec. Commit the spec.
 
-In both cases push the branch (`git push -u origin <branch>`): holdout-author reads the spec from it.
+In both cases, bring the glossary and the ADRs up to the spec next. to-tickets and the implementer read them, so they must be up to date before any ticket exists:
+
+- Every term the spec's Decisions introduce or change that `GLOSSARY.md` lacks or defines differently goes into `GLOSSARY.md` with the definition from Decisions, as `.claude/skills/domain-modeling/GLOSSARY-FORMAT.md` describes.
+- Every ADR the spec supersedes gets a new ADR with the decision from Decisions, as `.claude/skills/domain-modeling/ADR-FORMAT.md` describes. Mark the old ADR `superseded by ADR-<new number>`.
+
+Commit these changes in their own commit, apart from the spec. When there are none, make no commit.
+
+Then push the branch (`git push -u origin <branch>`): holdout-author reads the spec from it.
 
 ## 3. Tickets
 
@@ -57,7 +64,8 @@ Push the branch and open one PR with a line `Closes #<n>` for every ticket. Wait
 - `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing.
 - The body contains `Closes #<n>` for every ticket.
 - The diff of `holdout-tickets.txt` adds exactly one line per ticket, its number, and removes nothing.
-- No changed path starts with `.github/` or `.claude/`, and the only changed path under `docs/` is the spec.
+- No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
+- `GLOSSARY.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git diff <that commit> origin/<branch> -- GLOSSARY.md docs/adr` is empty. Without that commit, neither changes at all.
 
 Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
 
@@ -67,7 +75,8 @@ Then list the existing tests the PR changed or deleted: in each file under `test
 - per ticket, the holdout test IDs and which were red before the implementation
 - each point of step 6: passed, or failed and why
 - the changed or deleted tests, or "None"
-- the terms and ADRs to-spec listed as not yet reflected, and the spec problems to-tickets filed as later
+- the terms step 2 recorded in `GLOSSARY.md` and the ADRs it wrote or marked superseded, or "None"
+- the spec problems to-tickets filed as later
 - anything else that failed along the way
 
 The user merges the PR.

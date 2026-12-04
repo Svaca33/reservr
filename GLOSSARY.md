@@ -50,3 +50,7 @@ _Avoid_: Window, common window
 **Conflict**:
 Two **Lane bookings** on the same **Lane** whose **Time ranges** **Overlap**.
 _Avoid_: Collision, double booking
+
+**Cancellation**:
+A **Staff member** ending a **Reservation** before it is played, typically because the **Customer** will not come. A cancelled reservation is kept, but its **Lane bookings** no longer occupy their **Lanes**.
+_Avoid_: Deletion, storno, removal
