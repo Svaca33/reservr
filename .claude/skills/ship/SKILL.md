@@ -57,9 +57,19 @@ Implement the tickets one at a time, each after every ticket under its **Blocked
 
 The ticket is done when `run.sh` passes.
 
-## 6. Check the PR
+## 6. Review
 
-Push the branch and open one PR with a line `Closes #<n>` for every ticket. Wait for CI with `gh pr checks <pr> --watch`, then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
+Once every ticket passes `run.sh`, read `.claude/skills/code-review/SKILL.md` and follow it with the arguments `origin/main <spec path>`. Keep both reports.
+
+The **violations** are the findings labelled Violation that carry their citation. The judgement calls stay as they are and go into the PR in step 7.
+
+When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>`, then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then run `bash ../reservr-holdout/run.sh holdout-tickets.txt` and the full `dotnet test`. When either fails, stop and report the failures and the implementer's commits for the user to judge.
+
+The review runs once: `run.sh` and `dotnet test` alone check the fixes.
+
+## 7. Check the PR
+
+Push the branch and open one PR with a line `Closes #<n>` for every ticket, and the judgement calls of step 6 as suggestions under `## Review suggestions`, verbatim with their citations, or "None". Wait for CI with `gh pr checks <pr> --watch`, then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
 
 - `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing.
 - The body contains `Closes #<n>` for every ticket.
@@ -69,12 +79,14 @@ Push the branch and open one PR with a line `Closes #<n>` for every ticket. Wait
 
 Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
 
-## 7. Report
+## 8. Report
 
 - the PR link and the tickets with their links
 - per ticket, the holdout test IDs and which were red before the implementation
-- each point of step 6: passed, or failed and why
+- each point of step 7: passed, or failed and why
 - the changed or deleted tests, or "None"
+- both review reports of step 6, verbatim
+- the violations the implementer fixed, and those it declined with its reasons, or "None"
 - the terms step 2 recorded in `GLOSSARY.md` and the ADRs it wrote or marked superseded, or "None"
 - the spec problems to-tickets filed as later
 - anything else that failed along the way

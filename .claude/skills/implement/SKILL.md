@@ -1,11 +1,11 @@
 ---
 name: implement
 description: Implement one ticket (GitHub issue) test-first and open a PR for it.
-argument-hint: "<issue number> [<failed holdout IDs>]"
+argument-hint: "<issue number> [<failed holdout IDs> | Review findings: ...]"
 disable-model-invocation: true
 ---
 
-Implement the ticket whose issue number is in the arguments. When the arguments hold no single issue number, ask for one. Any further arguments are IDs of failed holdout examples (`Spec0002 R4.E3`).
+Implement the ticket whose issue number is in the arguments. When the arguments hold no single issue number, ask for one. Any further arguments are either IDs of failed holdout examples (`Spec0002 R4.E3`) or, after a line `Review findings:`, violations found by code-review, each with its citation.
 
 Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command.
 
@@ -19,23 +19,25 @@ On `main` you work in **PR mode**: create a new branch from `origin/main`: `git 
 
 ## 3. Implement example by example
 
-When the arguments carry failed holdout IDs, the examples already have their tests: fix those IDs as in **Failed holdout examples** below, then go to step 4.
+When the arguments carry failed holdout IDs, the examples already have their tests: fix those IDs as in **Failed holdout examples** below, then go to step 4. When they carry review findings, handle them as in **Review findings** below, then go to step 4.
 
 Call the Skill tool with "tdd" and follow it for each example the ticket lists, one at a time, in the ticket's order. Each example gets its own acceptance test, named by its ID (`R4.E3` → `R4_E3`) and using the values the spec gives. During the loop run only the test you are working on (`dotnet test --filter`).
 
 **Gaps in the spec.** When the spec leaves something open and a different outcome would harm the venue's operation or break the Interface contract, stop and ask the user. Otherwise take the framework's default behaviour.
 
-**Scope.** Change only the ticket's slice, `Reservr.Domain`, persistence (entity configuration, `DbSet`, migration) and your own tests, and append the ticket number as a new line to `holdout-tickets.txt` unless it is there already. Specs, ADRs, CI, hooks, skills and all other tests stay as they are. When the ticket truly needs another file, ask the user first.
+**Scope.** Change only the ticket's slice, `Reservr.Domain`, persistence (entity configuration, `DbSet`, migration) and your own tests, and append the ticket number as a new line to `holdout-tickets.txt` unless it is there already. Specs, ADRs, CI, hooks, skills and all other tests stay as they are. With review findings, every slice this branch changes (`git diff --name-only origin/main...HEAD`) counts as the ticket's slice. When the ticket truly needs another file, ask the user first.
 
 **Holdout.** Holdout tests stay unseen so the code fits the spec rather than the tests: never open `../reservr-holdout` or the `reservr-holdout` repository.
 
 **Failed holdout examples.** A holdout run prints only the IDs of the failed examples. Read each one in the spec, find where the code departs from it and fix the code. When two fixes have not turned it green, or you are convinced the code matches the spec, stop and tell the user why, example by example: what the spec says and what the code does.
 
+**Review findings.** Each finding cites a spec line, a rule of `CLAUDE.md` or an ADR, or a smell with its hunk. A reviewer's finding is a lead, so check its citation against the code first. Then fix it, test-first with tdd when the fix changes behaviour, or decline it with the reason: the citation does not hold, the fix would break the spec or another rule, or it needs a file outside the scope. Where you would ask the user, decline instead: every finding ends fixed or declined.
+
 ## 4. Commit
 
-The ticket is done when every one of its examples has a green acceptance test, `dotnet build` succeeds and the full `dotnet test` passes. Then commit.
+The ticket is done when every one of its examples has a green acceptance test (with review findings: every finding is fixed or declined), `dotnet build` succeeds and the full `dotnet test` passes. Then commit.
 
-In branch mode you are done here: report the commits you made (`git log --oneline`) and the result of the full `dotnet test`.
+In branch mode you are done here: report the commits you made (`git log --oneline`) and the result of the full `dotnet test`. With review findings, add each finding as fixed or declined, with the reason for each decline.
 
 In PR mode push the branch and open a PR whose body contains `Closes #<number>`. The user merges it.
 
