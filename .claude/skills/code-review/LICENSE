@@ -1,0 +1,27 @@
+MIT License
+
+Copyright (c) 2026 Matt Pocock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+Adapted from the code-review skill in https://github.com/mattpocock/skills (commit e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1):
+- https://github.com/mattpocock/skills/blob/e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1/skills/engineering/code-review/SKILL.md
+- https://github.com/mattpocock/skills/blob/e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1/docs/engineering/code-review.md
+Changes: user-invoked only; reviews the commits since the merge-base (git diff <fixed point>...HEAD) without uncommitted or untracked files, and stops on a missing spec path as well as on a bad ref or an empty diff; finds the spec from the argument, the specs in the diff under docs/specs/, or the specs named by GitHub issues referenced in the commits, with no tracker doc; the standards are CLAUDE.md and the ADRs in force, with the smell baseline moved unchanged into SMELLS.md beneath them; the sub-agent briefs moved into the read-only subagents .claude/agents/spec-reviewer.md and .claude/agents/standards-reviewer.md, which have no Agent or Skill tool (the guard against re-invoking the skill that the docs suggest) and carry the implementer's holdout guard; every finding is labelled violation or judgement call; Spec is reported before Standards, ending with counts per axis instead of a worst issue per axis.
