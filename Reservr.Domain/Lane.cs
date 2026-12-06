@@ -1,7 +1,7 @@
 namespace Reservr.Domain;
 
 /// <summary>A bowling lane in the venue.</summary>
-public sealed class Lane
+public sealed class Lane : Entity
 {
     /// <summary>The lowest lane number.</summary>
     public const int MinNumber = 1;
@@ -19,6 +19,7 @@ public sealed class Lane
 
         Id = Guid.CreateVersion7();
         Number = number;
+        Record(new LaneCreated(Id));
     }
 
     public Guid Id { get; private set; }
