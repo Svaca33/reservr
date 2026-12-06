@@ -8,6 +8,7 @@ Reservr starts with bowling and is meant for other sports later, but there is no
 - General as they are: Venue, Staff member, Customer, Reservation (at least one lane booking, and a shared time), Time range, Overlap and Shared time.
 - General in meaning, tied to bowling by name: Lane booking and Conflict.
 - Bowling only: Lane and the lane number range 1-999.
+- Opening hours belong to the lanes, not to the venue: one venue can run bowling, billiards and a children's play area, each with its own hours. With a second sport, each sport has its own opening hours.
 - The sport belongs to the lane, court or table, not to the venue, so one venue can offer several sports. A second sport and a second venue (ADR 0005) are independent, each with its own trigger. If both triggers occur together, the venue comes first.
 
 ## Considered Options

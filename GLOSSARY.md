@@ -26,6 +26,10 @@ A single bowling lane, known to **Staff members** and **Customers** by its **Lan
 **Lane number**:
 The number of a **Lane** as shown to **Customers**. No two lanes of the same **Venue** have the same lane number.
 
+**Opening hours**:
+The part of each day during which the **Lanes** are open to **Customers**; for now 08:00–24:00 Europe/Prague every day.
+_Avoid_: Working hours, business hours
+
 ### Reservations
 
 **Reservation**:
@@ -54,3 +58,7 @@ _Avoid_: Collision, double booking
 **Cancellation**:
 A **Staff member** ending a **Reservation** before it is played, typically because the **Customer** will not come. A cancelled reservation is kept, but its **Lane bookings** no longer occupy their **Lanes**.
 _Avoid_: Deletion, storno, removal
+
+**Day schedule**:
+All **Lanes** of a **Venue** together with the **Reservations** that occupy them on one day.
+_Avoid_: Agenda, overview, timetable, scheduler (the UI component that shows it)
