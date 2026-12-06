@@ -16,6 +16,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
             t.HasCheckConstraint("ck_reservations_customer_email_not_empty", "length(customer_email) > 0");
             t.HasCheckConstraint("ck_reservations_note_not_empty", "length(note) > 0");
         });
+        builder.Ignore(r => r.DomainEvents);
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(r => r.CustomerName).HasColumnName("customer_name").HasMaxLength(Reservation.MaxCustomerNameLength);

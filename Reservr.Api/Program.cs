@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddClock();
 builder.AddNpgsqlDbContext<ReservrDbContext>(connectionName: "reservr");
+builder.AddLiveQueries();
 
 var app = builder.Build();
 

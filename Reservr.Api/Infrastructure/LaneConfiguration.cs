@@ -13,6 +13,7 @@ internal sealed class LaneConfiguration : IEntityTypeConfiguration<Lane>
     {
         builder.ToTable("lanes", t => t.HasCheckConstraint(
             "ck_lanes_number_range", $"number BETWEEN {Lane.MinNumber} AND {Lane.MaxNumber}"));
+        builder.Ignore(l => l.DomainEvents);
         builder.HasKey(l => l.Id);
         builder.Property(l => l.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(l => l.Number).HasColumnName("number");

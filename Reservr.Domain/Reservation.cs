@@ -4,7 +4,7 @@ namespace Reservr.Domain;
 /// One or more lane bookings created together for one customer. The customer's contact
 /// details are stored on the reservation (ADR 0002).
 /// </summary>
-public sealed class Reservation
+public sealed class Reservation : Entity
 {
     public const int MaxCustomerNameLength = 100;
 
@@ -78,6 +78,8 @@ public sealed class Reservation
         {
             _laneBookings.Add(new LaneBooking(Id, laneId, start, end));
         }
+
+        Record(new ReservationCreated(Id));
     }
 
     // For EF Core.
@@ -134,6 +136,8 @@ public sealed class Reservation
         {
             booking.Cancel();
         }
+
+        Record(new ReservationCancelled(Id));
     }
 
     /// <summary>Trims surrounding white space; text that is empty after trimming counts as not given (null).</summary>

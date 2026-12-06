@@ -1,0 +1,26 @@
+namespace Reservr.Domain;
+
+/// <summary>Something that happened to an entity, recorded when the change happens (ADR 0006).</summary>
+public interface IDomainEvent
+{
+    /// <summary>The id of the entity the event is about.</summary>
+    Guid EntityId { get; }
+}
+
+/// <summary>A lane was created.</summary>
+public sealed record LaneCreated(Guid LaneId) : IDomainEvent
+{
+    public Guid EntityId => LaneId;
+}
+
+/// <summary>A reservation was created.</summary>
+public sealed record ReservationCreated(Guid ReservationId) : IDomainEvent
+{
+    public Guid EntityId => ReservationId;
+}
+
+/// <summary>A reservation was cancelled.</summary>
+public sealed record ReservationCancelled(Guid ReservationId) : IDomainEvent
+{
+    public Guid EntityId => ReservationId;
+}
