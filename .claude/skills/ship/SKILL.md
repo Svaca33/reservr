@@ -9,11 +9,11 @@ disable-model-invocation: true
 
 Take one spec to a single checked PR that implements all its tickets. The argument is the spec's path. Without one, you run in the session that has just finished grill-me, and write the spec from it.
 
-Ship runs in two parts. The **local part** (steps 1–3) runs here, with the user: it settles the spec and hands the branch over. The **CI part** (steps 4–9) runs without a user in `.github/workflows/ship.yml`, which follows this file from step 4. You are in the CI part when your prompt names a stop file.
+Ship runs in two parts. The **local part** (steps 1–3) runs here, with the user: it settles the spec and hands the branch over. The **CI part** (steps 4–9) runs without a user in `.github/workflows/ship.yml`, in two jobs: **prepare** (steps 4–5), then **build** (steps 6–9). You are in the CI part when your prompt names a stop file; the prompt also names your job.
 
-The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names.
+The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names. `../reservr-holdout` exists only locally and in prepare. Build meets the holdout only as the `holdout` check of CI, and takes nothing from it but the IDs of failed examples.
 
-Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command. Your working directory stays in `reservr`; reach `../reservr-holdout` by path, and run git there as `git -C ../reservr-holdout <command>`.
+Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command. Your working directory stays in `reservr`; where `../reservr-holdout` exists, reach it by path, and run git there as `git -C ../reservr-holdout <command>`.
 
 Never merge a PR, never push to `main` of `reservr`, and never change a path under `.github/` or `.claude/`.
 
@@ -22,9 +22,9 @@ Never merge a PR, never push to `main` of `reservr`, and never change a path und
 Wherever a step says to stop, ask or tell the user:
 
 - **Locally**, stop and ask or tell the user.
-- **In CI**, the stop ends the run. Write the stop file the prompt names, in Markdown, with three headings: `### Reason` (what stopped you and at which step), `### Ticket` (the issue number and link, or "None") and `### Decide` (what the user has to decide or do, as a question when there is one). Then end your turn: do no further step, retry nothing and wait for nothing. The workflow puts the file into the job summary and fails the job.
+- **In CI**, the stop ends the run. Write the stop file the prompt names, in Markdown, with three headings: `### Reason` (what stopped you and at which step), `### Ticket` (the issue number and link, or "None") and `### Decide` (what the user has to decide or do, as a question when there is one). Then end your turn: do no further step, retry nothing and wait for nothing. The workflow puts the file into the job summary and fails the job; after a stop in prepare, build never starts.
 
-After a CI stop, the user settles the answer on the branch (an answer about the spec goes into the spec, committed and pushed) and runs step 3 again. The CI part starts over from step 4 and reuses the tickets, holdout tests and implemented tickets it finds.
+After a CI stop, the user settles the answer on the branch (an answer about the spec goes into the spec, committed and pushed) and runs step 3 again. The CI part starts over from step 4: prepare reuses the tickets and holdout tests it finds, and build the tickets already pushed to the branch (step 6).
 
 ## 1. Check the start
 
@@ -66,31 +66,51 @@ When a ticket is blocked by an open issue outside the tickets, stop and tell the
 
 For each ticket in turn (they all push to the same `main`), launch the `holdout-author` subagent with the prompt `<issue number> <branch>` and wait for its report. When its `Problem:` is anything but `None`, stop and pass the problem on.
 
+Prepare ends here: write the report file the prompt names. It holds:
+
+- the tickets with their links
+- per ticket, the holdout test IDs and which were red (holdout-author's `Tests:` and `Red:`)
+- the spec problems to-tickets filed as later
+- anything else that failed along the way
+
 ## 6. Implementation
 
-Implement the tickets one at a time, each after every ticket under its **Blocked by**. A ticket whose number is already in this branch's `holdout-tickets.txt` was implemented by an earlier run: it is done when `run.sh` passes, and otherwise goes to the fix rounds of point 2. For each other ticket:
+The tickets are those of step 4. Implement them one at a time, each after every ticket under its **Blocked by**. A ticket whose number is already in this branch's `holdout-tickets.txt` is implemented: an earlier run pushed it. For each other ticket:
 
 1. Launch the `implementer` subagent with the prompt `<issue number>`. On the branch it commits and opens no PR. When any implementer stops on a question or a reason, stop and pass it on.
-2. Run `bash ../reservr-holdout/run.sh holdout-tickets.txt`. When it reports a failure, launch a new `implementer` with the prompt `<issue number> <failed IDs run.sh printed>` and run `run.sh` again.
-3. When two such fix rounds leave `run.sh` failing, stop and report the failed IDs for the user to judge.
+2. Push the branch (`git push origin <branch>`) and go on to the next ticket: the PR and CI come once every ticket is pushed.
 
-The ticket is done when `run.sh` passes.
+Then run the full `dotnet test`. When it fails, stop and report the failed tests.
+
+Then CI runs the holdout:
+
+1. Open a draft PR from the branch (`gh pr create --draft`) whose body holds a line `Closes #<n>` for every ticket. When a PR from the branch is open already, use it.
+2. Wait for CI.
+3. When all three checks pass, go to step 7.
+4. When `holdout` fails with failed IDs, do a **fix round**: for each ticket with failed IDs in turn, launch a new `implementer` with the prompt `<issue number> <its failed IDs>`. When any implementer stops on a question or a reason, stop and pass it on. Then push the branch and go back to point 2.
+5. When two fix rounds leave `holdout` failing, stop and report the failed IDs for the user to judge.
+
+Any other failed check, or a failed `holdout` without failed IDs, stops the run: report the failed checks with their failing lines, for `holdout` only the lines `run.sh` printed.
+
+**Wait for CI.** CI runs on the PR, so a push starts it only once the PR exists. Wait for the run of the last pushed commit, never an older one: `gh pr view <pr> --json headRefOid --jq .headRefOid` must print what `git rev-parse HEAD` prints (ask again until it does). Then run `gh pr checks <pr> --watch`; when it reports no checks, the run has not registered yet, so run it again. CI is done when it lists three finished checks: `build-and-unit`, `integration` and `holdout`.
+
+**Failed IDs.** The holdout job's link in `gh pr checks <pr> --json name,link` ends in `/job/<job ID>`. Read `gh run view --job <job ID> --log-failed` and take from it only `run.sh`'s lines `Ticket #<n>: FAILED` with the example IDs under each (`Spec0002 R4.E3`): they sort the IDs by ticket. Pass nothing else from the log on.
 
 ## 7. Review
 
-Once every ticket passes `run.sh`, read `.claude/skills/code-review/SKILL.md` and follow it with the arguments `origin/main <spec path>`. Keep both reports.
+Once all three checks pass, read `.claude/skills/code-review/SKILL.md` and follow it with the arguments `origin/main <spec path>`. Keep both reports.
 
 The **violations** are the findings labelled Violation that carry their citation. The judgement calls stay as they are and go into the PR in step 8.
 
-When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>`, then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then run `bash ../reservr-holdout/run.sh holdout-tickets.txt` and the full `dotnet test`. When either fails, stop and report the failures and the implementer's commits for the user to judge.
+When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>`, then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
 
-The review runs once: `run.sh` and `dotnet test` alone check the fixes.
+The review runs once, over code that passed the holdout: CI alone checks the fixes.
 
 ## 8. Check the PR
 
-Push the branch and open one PR with a line `Closes #<n>` for every ticket, and the judgement calls of step 7 as suggestions under `## Review suggestions`, verbatim with their citations, or "None". When a PR from the branch is open already, update its body instead. Wait for CI with `gh pr checks <pr> --watch`, then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
+Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticket, and the judgement calls of step 7 as suggestions under `## Review suggestions`, verbatim with their citations, or "None". Mark it ready with `gh pr ready <pr>`. Then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
 
-- `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing.
+- `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing, and the PR's `headRefOid` is the last pushed commit.
 - The body contains `Closes #<n>` for every ticket.
 - The diff of `holdout-tickets.txt` adds exactly one line per ticket, its number, and removes nothing.
 - No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
@@ -100,16 +120,15 @@ Then list the existing tests the PR changed or deleted: in each file under `test
 
 ## 9. Report
 
-In CI, write the report to the report file the prompt names; the workflow puts it into the job summary. It holds:
+Write the report to the report file the prompt names; the workflow puts it into the job summary, after the report of prepare. It holds:
 
 - the PR link and the tickets with their links
-- per ticket, the holdout test IDs and which were red before the implementation
+- the number of holdout fix rounds of step 6 (0, 1 or 2)
 - each point of step 8: passed, or failed and why
 - the changed or deleted tests, or "None"
 - both review reports of step 7, verbatim
 - the violations the implementer fixed, and those it declined with its reasons, or "None"
 - the terms step 2 recorded in `GLOSSARY.md` and the ADRs it wrote or marked superseded, or "None"
-- the spec problems to-tickets filed as later
 - anything else that failed along the way
 
 The user merges the PR.
