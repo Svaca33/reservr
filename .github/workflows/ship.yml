@@ -1,5 +1,8 @@
-# The CI part of /ship (steps 4–9 of .claude/skills/ship/SKILL.md): tickets, holdout tests,
-# implementation, review and one checked PR on a branch the local part has pushed.
+# The CI part of /ship (steps 4–9 of .claude/skills/ship/SKILL.md) on a branch the local part
+# has pushed, in two jobs:
+# - prepare (steps 4–5): tickets and holdout tests. The only job with ../reservr-holdout.
+# - build (steps 6–9): implementation, CI, review and one checked PR. It never sees the holdout:
+#   the holdout runs only as the holdout check of ci.yml, whose log prints failed example IDs.
 # Started by the local part: gh workflow run ship.yml --ref main -f branch=<branch>
 name: Ship
 
@@ -16,7 +19,8 @@ concurrency:
     cancel-in-progress: false
 
 # GITHUB_TOKEN reads only: Claude works with the Claude GitHub App token (no github_token
-# input), so its PR starts CI. id-token lets the action exchange OIDC for that token.
+# input), so its pushes to the PR start CI. id-token lets the action exchange OIDC for that
+# token, which is scoped to this repository.
 permissions:
     contents: read
     pull-requests: read
@@ -24,9 +28,9 @@ permissions:
     id-token: write
 
 jobs:
-    ship:
+    prepare:
         runs-on: ubuntu-latest
-        timeout-minutes: 300
+        timeout-minutes: 150
         env:
             BRANCH: ${{ inputs.branch }}
         steps:
@@ -69,23 +73,21 @@ jobs:
 
             - name: Clone reservr-holdout next to reservr
               env:
-                  HOLDOUT_TOKEN: ${{ secrets.HOLDOUT_TOKEN }}
+                  HOLDOUT_WRITE_TOKEN: ${{ secrets.HOLDOUT_WRITE_TOKEN }}
                   HOLDOUT: ${{ steps.prep.outputs.holdout }}
               run: |
                   # The token stays in the clone's remote URL, so holdout-author can push to its main.
-                  git clone --quiet "https://x-access-token:${HOLDOUT_TOKEN}@github.com/${GITHUB_REPOSITORY_OWNER}/reservr-holdout.git" "$HOLDOUT"
+                  git clone --quiet "https://x-access-token:${HOLDOUT_WRITE_TOKEN}@github.com/${GITHUB_REPOSITORY_OWNER}/reservr-holdout.git" "$HOLDOUT"
                   git -C "$HOLDOUT" config user.name "claude[bot]"
                   git -C "$HOLDOUT" config user.email "41898282+claude[bot]@users.noreply.github.com"
 
-            - name: Ship
+            - name: Prepare
               id: claude
               uses: anthropics/claude-code-action@v1
               with:
                   # Whichever secret exists; an unset secret is an empty string.
                   claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-                  additional_permissions: |
-                      actions: read
                   # Written to ~/.claude/settings.json (user scope), which the auto mode classifier
                   # reads; it ignores autoMode in the repo's .claude/settings.json.
                   settings: |
@@ -95,20 +97,19 @@ jobs:
                             "$defaults",
                             "Source control: github.com/${{ github.repository_owner }}/reservr and github.com/${{ github.repository_owner }}/reservr-holdout are the user's own repositories.",
                             "reservr-holdout is cloned at ../reservr-holdout, next to the working directory. Committing to it and pushing its main branch (git -C ../reservr-holdout push origin main) is part of the task.",
-                            "This is an unattended GitHub Actions run of the /ship workflow on the branch ${{ inputs.branch }}. It creates GitHub issues, pushes that branch and opens one pull request from it."
+                            "This is an unattended GitHub Actions run of the prepare job of the /ship workflow for the branch ${{ inputs.branch }}. It creates GitHub issues and writes holdout tests; it pushes nothing to reservr."
                           ],
                           "hard_deny": [
                             "$defaults",
                             "Merging a pull request in any way: gh pr merge, the GitHub API merge endpoints, or enabling auto-merge.",
-                            "Pushing to the main branch of reservr, or to any reservr branch other than ${{ inputs.branch }}.",
+                            "Pushing to any branch of reservr, or opening or editing a pull request.",
                             "Creating, editing or deleting files under .github/ or .claude/ of reservr."
                           ]
                         },
                         "permissions": {
                           "deny": [
-                            "Bash(gh pr merge *)",
-                            "Bash(git push origin main)",
-                            "Bash(git push origin HEAD:main)",
+                            "Bash(gh pr *)",
+                            "Bash(git push *)",
                             "Edit(.github/**)",
                             "Edit(.claude/**)"
                           ]
@@ -116,11 +117,11 @@ jobs:
                       }
                   claude_args: >-
                       --permission-mode auto
-                      --max-turns 250
+                      --max-turns 120
                       --add-dir ${{ steps.prep.outputs.holdout }}
                       --add-dir ${{ runner.temp }}/ship
                   prompt: |
-                      You run the CI part of /ship in GitHub Actions, without a user.
+                      You run the prepare job of the CI part of /ship in GitHub Actions, without a user.
 
                       - Branch: ${{ inputs.branch }} of ${{ github.repository }}, checked out in the working directory.
                       - Spec path: ${{ steps.prep.outputs.spec }}
@@ -128,11 +129,11 @@ jobs:
                       - Stop file: ${{ runner.temp }}/ship/stop.md
                       - Report file: ${{ runner.temp }}/ship/report.md
 
-                      Read .claude/skills/ship/SKILL.md and follow it from step 4 to step 9 for this spec and branch.
+                      Read .claude/skills/ship/SKILL.md and follow steps 4 and 5 for this spec and branch, then write the report file as step 5 describes. The build job does steps 6–9.
                       Every stop there goes to the stop file as its section Stops describes, and ends the run.
-                      Never merge a pull request, never push to main of reservr, and never change .github/ or .claude/.
+                      Push nothing to reservr, never merge a pull request, and never change .github/ or .claude/.
 
-            - name: Check what the run changed
+            - name: Check what the job changed
               if: always()
               env:
                   GH_TOKEN: ${{ github.token }}
@@ -165,17 +166,173 @@ jobs:
                   fi
                   {
                     if [ -f "$SHIP_DIR/stop.md" ]; then
-                      echo "## /ship stopped: decide and dispatch again"
+                      echo "## /ship stopped in prepare: decide and dispatch again"
+                      cat "$SHIP_DIR/stop.md"
+                    elif [ -f "$SHIP_DIR/report.md" ]; then
+                      echo "## /ship prepare report"
+                      cat "$SHIP_DIR/report.md"
+                    else
+                      echo "## /ship prepare ended without a report or a stop"
+                      echo "The Prepare step ended with: ${OUTCOME:-not run}. See its log."
+                    fi
+                    echo
+                    echo "### Prepare job"
+                    echo "- Time: $((elapsed / 3600))h $((elapsed % 3600 / 60))m $((elapsed % 60))s"
+                    echo "- total_cost_usd: $(jq -r '.total_cost_usd // "unknown"' <<< "$result")"
+                    echo "- Turns: $(jq -r '.num_turns // "unknown"' <<< "$result") (result: $(jq -r '.subtype // "none"' <<< "$result"))"
+                  } >> "$GITHUB_STEP_SUMMARY"
+                  # A stop, or an end without a report, fails the job, so build does not start.
+                  [ ! -f "$SHIP_DIR/stop.md" ] && [ -f "$SHIP_DIR/report.md" ]
+
+    build:
+        needs: prepare
+        runs-on: ubuntu-latest
+        timeout-minutes: 300
+        env:
+            BRANCH: ${{ inputs.branch }}
+        steps:
+            # No step of this job may use a reservr-holdout secret. Each job runs on a fresh
+            # runner, so the clone of prepare is not here; this fails if anything put one here.
+            - name: Check that no holdout is on disk
+              run: |
+                  holdout="$(dirname "$GITHUB_WORKSPACE")/reservr-holdout"
+                  if [ -e "$holdout" ]; then
+                    echo "::error::$holdout exists: the build job must not see the holdout"
+                    exit 1
+                  fi
+
+            - name: Check the branch
+              id: prep
+              run: |
+                  echo "SHIP_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+                  echo "SHIP_DIR=$RUNNER_TEMP/ship" >> "$GITHUB_ENV"
+                  if ! [[ "$BRANCH" =~ ^ship-[a-z0-9][a-z0-9-]*$ ]]; then
+                    echo "::error::The branch must be ship-<spec file name>, got: $BRANCH"
+                    exit 1
+                  fi
+                  echo "spec=docs/specs/${BRANCH#ship-}.md" >> "$GITHUB_OUTPUT"
+                  mkdir -p "$RUNNER_TEMP/ship"
+
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.branch }}
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Check the spec
+              env:
+                  SPEC: ${{ steps.prep.outputs.spec }}
+              run: |
+                  if [ ! -f "$SPEC" ]; then
+                    echo "::error::The branch $BRANCH has no spec at $SPEC"
+                    exit 1
+                  fi
+
+            - uses: actions/setup-dotnet@v6
+              with:
+                  dotnet-version: "10.0.x"
+
+            - name: Build
+              id: claude
+              uses: anthropics/claude-code-action@v1
+              with:
+                  # Whichever secret exists; an unset secret is an empty string.
+                  claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+                  anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+                  # Reads the logs of CI runs, among them the failed example IDs of the holdout check.
+                  additional_permissions: |
+                      actions: read
+                  # Written to ~/.claude/settings.json (user scope), which the auto mode classifier
+                  # reads; it ignores autoMode in the repo's .claude/settings.json.
+                  settings: |
+                      {
+                        "autoMode": {
+                          "environment": [
+                            "$defaults",
+                            "Source control: github.com/${{ github.repository_owner }}/reservr is the user's own repository.",
+                            "This is an unattended GitHub Actions run of the build job of the /ship workflow on the branch ${{ inputs.branch }}. It pushes that branch, opens one draft pull request from it, waits for its CI, reads the logs of failed CI jobs and marks the pull request ready for review."
+                          ],
+                          "hard_deny": [
+                            "$defaults",
+                            "Merging a pull request in any way: gh pr merge, the GitHub API merge endpoints, or enabling auto-merge.",
+                            "Pushing to the main branch of reservr, or to any reservr branch other than ${{ inputs.branch }}.",
+                            "Creating, editing or deleting files under .github/ or .claude/ of reservr.",
+                            "Cloning, fetching or reading the reservr-holdout repository or any of its files. Reading the log of the holdout job of a reservr CI run is allowed."
+                          ]
+                        },
+                        "permissions": {
+                          "deny": [
+                            "Bash(gh pr merge *)",
+                            "Bash(git push origin main)",
+                            "Bash(git push origin HEAD:main)",
+                            "Bash(git clone *)",
+                            "Bash(gh repo clone *)",
+                            "Edit(.github/**)",
+                            "Edit(.claude/**)"
+                          ]
+                        }
+                      }
+                  claude_args: >-
+                      --permission-mode auto
+                      --max-turns 250
+                      --add-dir ${{ runner.temp }}/ship
+                  prompt: |
+                      You run the build job of the CI part of /ship in GitHub Actions, without a user.
+
+                      - Branch: ${{ inputs.branch }} of ${{ github.repository }}, checked out in the working directory.
+                      - Spec path: ${{ steps.prep.outputs.spec }}
+                      - There is no ../reservr-holdout here: the holdout runs only as the holdout check of CI.
+                      - Stop file: ${{ runner.temp }}/ship/stop.md
+                      - Report file: ${{ runner.temp }}/ship/report.md
+
+                      The prepare job has done steps 4 and 5. Read .claude/skills/ship/SKILL.md and follow it from step 6 to step 9 for this spec and branch.
+                      Every stop there goes to the stop file as its section Stops describes, and ends the run.
+                      Never merge a pull request, never push to main of reservr, and never change .github/ or .claude/.
+
+            - name: Check what the job changed
+              if: always()
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$BRANCH" --jq '.files[].filename')"
+                  forbidden="$(grep -E '^\.(github|claude)/' <<< "$changed" || true)"
+                  merged="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state merged --json number --jq 'map("#" + (.number | tostring)) | join(" ")')"
+                  status=0
+                  if [ -n "$forbidden" ]; then
+                    { echo "## Forbidden changes"; echo "The branch changes paths under .github/ or .claude/:"; echo '```'; echo "$forbidden"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+                    status=1
+                  fi
+                  if [ -n "$merged" ]; then
+                    echo "## Merged: $merged was merged during the run" >> "$GITHUB_STEP_SUMMARY"
+                    status=1
+                  fi
+                  exit $status
+
+            - name: Summary
+              if: always()
+              env:
+                  EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+                  OUTCOME: ${{ steps.claude.outcome }}
+              run: |
+                  file="${EXECUTION_FILE:-$RUNNER_TEMP/claude-execution-output.json}"
+                  elapsed=$(( $(date +%s) - SHIP_STARTED_AT ))
+                  result='{}'
+                  if [ -f "$file" ]; then
+                    result="$(jq '[.[] | select(.type == "result")] | last // {}' "$file")"
+                  fi
+                  {
+                    if [ -f "$SHIP_DIR/stop.md" ]; then
+                      echo "## /ship stopped in build: decide and dispatch again"
                       cat "$SHIP_DIR/stop.md"
                     elif [ -f "$SHIP_DIR/report.md" ]; then
                       echo "## /ship report"
                       cat "$SHIP_DIR/report.md"
                     else
-                      echo "## /ship ended without a report or a stop"
-                      echo "The Ship step ended with: ${OUTCOME:-not run}. See its log."
+                      echo "## /ship build ended without a report or a stop"
+                      echo "The Build step ended with: ${OUTCOME:-not run}. See its log."
                     fi
                     echo
-                    echo "### Run"
+                    echo "### Build job"
                     echo "- Time: $((elapsed / 3600))h $((elapsed % 3600 / 60))m $((elapsed % 60))s"
                     echo "- total_cost_usd: $(jq -r '.total_cost_usd // "unknown"' <<< "$result")"
                     echo "- Turns: $(jq -r '.num_turns // "unknown"' <<< "$result") (result: $(jq -r '.subtype // "none"' <<< "$result"))"
