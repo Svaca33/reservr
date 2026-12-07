@@ -24,3 +24,9 @@ public sealed record ReservationCancelled(Guid ReservationId) : IDomainEvent
 {
     public Guid EntityId => ReservationId;
 }
+
+/// <summary>The contact details of a reservation were corrected.</summary>
+public sealed record ReservationContactDetailsCorrected(Guid ReservationId) : IDomainEvent
+{
+    public Guid EntityId => ReservationId;
+}

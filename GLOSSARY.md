@@ -36,6 +36,10 @@ _Avoid_: Working hours, business hours
 One or more **Lane bookings** created together for one **Customer**, all with some **Shared time**.
 _Avoid_: Booking
 
+**Reservation contact details**:
+The **Customer**'s name, with an optional phone and email, recorded on one **Reservation**.
+_Avoid_: Contact, customer data, customer info
+
 **Lane booking**:
 One **Lane** booked for one **Time range** within a **Reservation**.
 _Avoid_: Booking, block, part, lane (for the booking)

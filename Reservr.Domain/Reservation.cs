@@ -140,6 +140,46 @@ public sealed class Reservation : Entity
         Record(new ReservationCancelled(Id));
     }
 
+    /// <summary>
+    /// Replaces the reservation contact details with the given values, which follow the rules of
+    /// creating a reservation. Records an event only when something changes. A cancelled or
+    /// started reservation can be corrected too.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A value breaks the rules; nothing changes.</exception>
+    public void CorrectContactDetails(string? customerName, string? customerPhone, string? customerEmail)
+    {
+        var name = Normalize(customerName);
+        if (!IsValidCustomerName(name))
+        {
+            throw new ArgumentOutOfRangeException(nameof(customerName), customerName,
+                $"A customer name is 1 to {MaxCustomerNameLength} characters after trimming.");
+        }
+
+        var phone = Normalize(customerPhone);
+        if (!IsValidCustomerPhone(phone))
+        {
+            throw new ArgumentOutOfRangeException(nameof(customerPhone), customerPhone,
+                $"A phone is at most {MaxCustomerPhoneLength} characters of digits, spaces and + - ( ).");
+        }
+
+        var email = Normalize(customerEmail);
+        if (!IsValidCustomerEmail(email))
+        {
+            throw new ArgumentOutOfRangeException(nameof(customerEmail), customerEmail,
+                $"An email is at most {MaxCustomerEmailLength} characters with exactly one @ between two non-empty parts.");
+        }
+
+        if (name == CustomerName && phone == CustomerPhone && email == CustomerEmail)
+        {
+            return;
+        }
+
+        CustomerName = name!;
+        CustomerPhone = phone;
+        CustomerEmail = email;
+        Record(new ReservationContactDetailsCorrected(Id));
+    }
+
     /// <summary>Trims surrounding white space; text that is empty after trimming counts as not given (null).</summary>
     public static string? Normalize(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
