@@ -11,7 +11,7 @@ Take one spec to a single checked PR that implements all its tickets. The argume
 
 Ship runs in two parts. The **local part** (steps 1–3) runs here, with the user: it settles the spec and hands the branch over. The **CI part** (steps 4–9) runs without a user in `.github/workflows/ship.yml`, in two jobs: **prepare** (steps 4–5), then **build** (steps 6–9). You are in the CI part when your prompt names a stop file; the prompt also names your job.
 
-The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names. `../reservr-holdout` exists only locally and in prepare. Build meets the holdout only as the `holdout` check of CI, and takes nothing from it but the IDs of failed examples.
+The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names. `../reservr-holdout` exists only in prepare. Build meets the holdout only as the `holdout` check of CI, and takes nothing from it but the IDs of failed examples.
 
 Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command. Your working directory stays in `reservr`; where `../reservr-holdout` exists, reach it by path, and run git there as `git -C ../reservr-holdout <command>`.
 
@@ -31,8 +31,6 @@ After a CI stop, the user settles the answer on the branch (an answer about the 
 Stop at the first failed check and tell the user which one and why:
 
 - `reservr` is on `main`, `git status --porcelain` is empty, and after `git fetch origin` HEAD equals `origin/main`.
-- `../reservr-holdout` passes the same check against its own `origin/main`.
-- `docker info` succeeds.
 - With an argument, the spec exists at that path.
 
 Then create the **branch** from `main`: `git switch -c ship-<spec file name without .md>`. Without an argument, pick the file name first, as step 2 of `.claude/skills/to-spec/SKILL.md` does. The CI part finds the spec at `docs/specs/<branch without ship->.md`, so the two names must match.
