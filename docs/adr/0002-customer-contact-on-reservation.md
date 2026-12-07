@@ -7,4 +7,5 @@ Customers will later get their own web to manage their reservations, and staff m
 ## Consequences
 
 - Customers are not deduplicated: two reservations for the same person hold two independent copies of their contact details.
-- The model must allow linking a reservation to a customer account later, so that the customer web is not blocked. The link will be optional, and the contact details stay on the reservation as a record of what was given when it was created. How reservations get linked is left to a later ADR.
+- The model must allow linking a reservation to a customer account later, so that the customer web is not blocked. The link will be optional, and the contact details stay on the reservation. How reservations get linked is left to a later ADR.
+- The contact details are the current contact for that reservation, not a record of what was given when it was created: a staff member may correct them (spec 0005), and the original values are not kept. A history of selected changes, deletions and creations is planned later.

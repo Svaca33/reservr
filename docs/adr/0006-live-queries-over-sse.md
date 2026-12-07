@@ -4,7 +4,7 @@ Staff members work in a shared back office where a colleague may create or cance
 
 ## Considered Options
 
-- **WebSockets or SignalR**: rejected. Data flows only from server to client, because commands stay HTTP `POST`s (ADR 0001); WebSockets would need reconnection, keep-alive and a protocol of our own, and SignalR adds a protocol and a client library built for two-way RPC.
+- **WebSockets or SignalR**: rejected. Data flows only from server to client, because commands stay plain HTTP requests (`POST`, or `PATCH` for edits per ADR 0007); WebSockets would need reconnection, keep-alive and a protocol of our own, and SignalR adds a protocol and a client library built for two-way RPC.
 - **Deltas** (`reservation-created`, `reservation-cancelled`) over an initial snapshot: rejected. The client would have to merge them, the server would need ordering, versions and replay of missed events, and every query would need its own set of events.
 - **A bare "changed" signal** that the client answers by reloading: rejected, because it is the reloading this decision avoids.
 - **An in-process event bus**: rejected, because it works with one API instance only. **Redis or a message broker**: rejected as new infrastructure nothing else needs yet.
