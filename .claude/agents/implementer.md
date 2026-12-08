@@ -1,6 +1,7 @@
 ---
 name: implementer
 description: Implements one Reservr ticket test-first, as a PR from main or as commits on the current branch. Give it the issue number and any failed holdout IDs or review findings.
+model: claude-sonnet-5-5
 effort: medium
 skills:
   - tdd
