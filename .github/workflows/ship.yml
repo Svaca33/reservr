@@ -116,6 +116,8 @@ jobs:
                         }
                       }
                   claude_args: >-
+                      --model claude-opus-5-5
+                      --effort high
                       --permission-mode auto
                       --max-turns 120
                       --add-dir ${{ steps.prep.outputs.holdout }}
@@ -183,6 +185,29 @@ jobs:
                   } >> "$GITHUB_STEP_SUMMARY"
                   # A stop, or an end without a report, fails the job, so build does not start.
                   [ ! -f "$SHIP_DIR/stop.md" ] && [ -f "$SHIP_DIR/report.md" ]
+
+            # Context use of each agent of the job's session, from the transcripts on the runner.
+            # Only the table of numbers leaves the runner: the transcripts are neither uploaded
+            # nor printed (the prepare one holds the holdout values, and this repository is public).
+            - name: Context
+              if: always()
+              run: |
+                  # The script of the commit this workflow runs from, not of the branch Claude changed.
+                  git show "$GITHUB_SHA:scripts/context-report.py" > "$RUNNER_TEMP/context-report.py"
+                  status=0
+                  python3 "$RUNNER_TEMP/context-report.py" --warn-above 150000 --fail-above 400000 \
+                    > "$RUNNER_TEMP/context.md" 2> "$RUNNER_TEMP/context-annotations.txt" || status=$?
+                  {
+                    echo "### Context"
+                    if [ "$status" -eq 2 ]; then echo "No session transcript to measure."; else cat "$RUNNER_TEMP/context.md"; fi
+                  } >> "$GITHUB_STEP_SUMMARY"
+                  # The ::warning:: and ::error:: lines, after the summary is written.
+                  cat "$RUNNER_TEMP/context-annotations.txt"
+                  if [ "$status" -eq 2 ]; then
+                    echo "::warning::Context: no session transcript to measure"
+                    status=0
+                  fi
+                  exit $status
 
     build:
         needs: prepare
@@ -273,6 +298,8 @@ jobs:
                         }
                       }
                   claude_args: >-
+                      --model claude-opus-5-5
+                      --effort high
                       --permission-mode auto
                       --max-turns 250
                       --add-dir ${{ runner.temp }}/ship
@@ -339,3 +366,26 @@ jobs:
                   } >> "$GITHUB_STEP_SUMMARY"
                   # A stop, or an end without a report, fails the job.
                   [ ! -f "$SHIP_DIR/stop.md" ] && [ -f "$SHIP_DIR/report.md" ]
+
+            # Context use of each agent of the job's session, from the transcripts on the runner.
+            # Only the table of numbers leaves the runner: the transcripts are neither uploaded
+            # nor printed (the prepare one holds the holdout values, and this repository is public).
+            - name: Context
+              if: always()
+              run: |
+                  # The script of the commit this workflow runs from, not of the branch Claude changed.
+                  git show "$GITHUB_SHA:scripts/context-report.py" > "$RUNNER_TEMP/context-report.py"
+                  status=0
+                  python3 "$RUNNER_TEMP/context-report.py" --warn-above 150000 --fail-above 400000 \
+                    > "$RUNNER_TEMP/context.md" 2> "$RUNNER_TEMP/context-annotations.txt" || status=$?
+                  {
+                    echo "### Context"
+                    if [ "$status" -eq 2 ]; then echo "No session transcript to measure."; else cat "$RUNNER_TEMP/context.md"; fi
+                  } >> "$GITHUB_STEP_SUMMARY"
+                  # The ::warning:: and ::error:: lines, after the summary is written.
+                  cat "$RUNNER_TEMP/context-annotations.txt"
+                  if [ "$status" -eq 2 ]; then
+                    echo "::warning::Context: no session transcript to measure"
+                    status=0
+                  fi
+                  exit $status
