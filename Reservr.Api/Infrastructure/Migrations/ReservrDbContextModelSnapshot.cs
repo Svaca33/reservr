@@ -84,6 +84,36 @@ namespace Reservr.Api.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Reservr.Domain.LaneOutage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("End")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end");
+
+                    b.Property<Guid>("LaneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lane_id");
+
+                    b.Property<DateTimeOffset>("Start")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LaneId");
+
+                    b.ToTable("lane_outages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lane_outages_end_after_start", "\"end\" > start");
+
+                            t.HasCheckConstraint("ck_lane_outages_grid", "mod(extract(epoch FROM start), 1800) = 0 AND mod(extract(epoch FROM \"end\"), 1800) = 0");
+                        });
+                });
+
             modelBuilder.Entity("Reservr.Domain.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -141,6 +171,15 @@ namespace Reservr.Api.Infrastructure.Migrations
                         .WithMany("LaneBookings")
                         .HasForeignKey("ReservationId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Reservr.Domain.LaneOutage", b =>
+                {
+                    b.HasOne("Reservr.Domain.Lane", null)
+                        .WithMany()
+                        .HasForeignKey("LaneId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

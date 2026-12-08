@@ -7,8 +7,8 @@ using Reservr.Domain;
 namespace Reservr.Api.Features.Reservations.GetDaySchedule;
 
 /// <summary>
-/// GET /day-schedules/{date}: all lanes, the day's opening hours and every reservation that is not
-/// cancelled and has a lane booking overlapping the day. With <c>Accept: text/event-stream</c> it is
+/// GET /day-schedules/{date}: all lanes, the day's opening hours, every reservation that is not
+/// cancelled and has a lane booking overlapping the day, and every lane outage overlapping the day. With <c>Accept: text/event-stream</c> it is
 /// a live query (ADR 0006): the day schedule at once and again after every change to it.
 /// </summary>
 public sealed class GetDaySchedule : IEndpoint
@@ -17,14 +17,18 @@ public sealed class GetDaySchedule : IEndpoint
     private static readonly TimeOnly Opens = new(8, 0);
 
     /// <summary>The domain events that change a day schedule.</summary>
-    private static readonly Type[] Concerning = [typeof(LaneCreated), typeof(ReservationCreated), typeof(ReservationCancelled), typeof(ReservationContactDetailsCorrected)];
+    private static readonly Type[] Concerning = [typeof(LaneCreated), typeof(LaneRenumbered), typeof(LaneOutageEntered), typeof(LaneOutageChanged), typeof(LaneOutageRemoved), typeof(ReservationCreated), typeof(ReservationCancelled), typeof(ReservationContactDetailsCorrected)];
 
     public sealed record DayScheduleResponse(
-        string Date, DateTime OpensAt, DateTime ClosesAt, LaneResponse[] Lanes, ReservationResponse[] Reservations);
+        string Date, DateTime OpensAt, DateTime ClosesAt, LaneResponse[] Lanes, ReservationResponse[] Reservations,
+        LaneOutageResponse[] Outages);
 
     public sealed record LaneResponse(Guid Id, int Number);
 
     public sealed record ReservationResponse(Guid Id, CustomerResponse Customer, string? Note, LaneBookingResponse[] LaneBookings);
+
+    /// <summary>Times are UTC <see cref="DateTime"/>s, so they are written with <c>Z</c>.</summary>
+    public sealed record LaneOutageResponse(Guid Id, Guid LaneId, DateTime Start, DateTime End);
 
     public sealed record CustomerResponse(string Name, string? Phone, string? Email);
 
@@ -104,11 +108,21 @@ public sealed class GetDaySchedule : IEndpoint
                 r.Bookings.Select(b => new LaneBookingResponse(b.LaneId, b.Start.UtcDateTime, b.End.UtcDateTime)).ToArray()))
             .ToArray();
 
+        var outages = (await db.LaneOutages
+                .AsNoTracking()
+                .Where(o => o.Start < bounds.End && o.End > bounds.Start)
+                .ToArrayAsync(cancellationToken))
+            .OrderBy(o => o.Start)
+            .ThenBy(o => numbers.GetValueOrDefault(o.LaneId))
+            .Select(o => new LaneOutageResponse(o.Id, o.LaneId, o.Start.UtcDateTime, o.End.UtcDateTime))
+            .ToArray();
+
         return new DayScheduleResponse(
             day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ToUtc(day, Opens).UtcDateTime,
             bounds.End.UtcDateTime,
             lanes,
-            ordered);
+            ordered,
+            outages);
     }
 }

@@ -26,6 +26,10 @@ A single bowling lane, known to **Staff members** and **Customers** by its **Lan
 **Lane number**:
 The number of a **Lane** as shown to **Customers**. No two lanes of the same **Venue** have the same lane number.
 
+**Lane outage**:
+A **Time range** during which a **Lane** is out of service, typically for a repair; no **Lane booking** may **Overlap** it.
+_Avoid_: Closure, blocking, downtime, maintenance window
+
 **Opening hours**:
 The part of each day during which the **Lanes** are open to **Customers**; for now 08:00–24:00 Europe/Prague every day.
 _Avoid_: Working hours, business hours
@@ -64,5 +68,5 @@ A **Staff member** ending a **Reservation** before it is played, typically becau
 _Avoid_: Deletion, storno, removal
 
 **Day schedule**:
-All **Lanes** of a **Venue** together with the **Reservations** that occupy them on one day.
+All **Lanes** of a **Venue** together with the **Reservations** and **Lane outages** that occupy them on one day.
 _Avoid_: Agenda, overview, timetable, scheduler (the UI component that shows it)

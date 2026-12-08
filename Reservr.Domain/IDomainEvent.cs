@@ -13,6 +13,12 @@ public sealed record LaneCreated(Guid LaneId) : IDomainEvent
     public Guid EntityId => LaneId;
 }
 
+/// <summary>A lane got another number.</summary>
+public sealed record LaneRenumbered(Guid LaneId) : IDomainEvent
+{
+    public Guid EntityId => LaneId;
+}
+
 /// <summary>A reservation was created.</summary>
 public sealed record ReservationCreated(Guid ReservationId) : IDomainEvent
 {
@@ -29,4 +35,22 @@ public sealed record ReservationCancelled(Guid ReservationId) : IDomainEvent
 public sealed record ReservationContactDetailsCorrected(Guid ReservationId) : IDomainEvent
 {
     public Guid EntityId => ReservationId;
+}
+
+/// <summary>A lane outage was entered.</summary>
+public sealed record LaneOutageEntered(Guid LaneOutageId) : IDomainEvent
+{
+    public Guid EntityId => LaneOutageId;
+}
+
+/// <summary>The time range of a lane outage was changed.</summary>
+public sealed record LaneOutageChanged(Guid LaneOutageId) : IDomainEvent
+{
+    public Guid EntityId => LaneOutageId;
+}
+
+/// <summary>A lane outage was removed.</summary>
+public sealed record LaneOutageRemoved(Guid LaneOutageId) : IDomainEvent
+{
+    public Guid EntityId => LaneOutageId;
 }
