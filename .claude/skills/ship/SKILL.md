@@ -73,19 +73,28 @@ Prepare ends here: write the report file the prompt names. It holds:
 
 ## 6. Implementation
 
-The tickets are those of step 4. Implement them one at a time, each after every ticket under its **Blocked by**. A ticket whose number is already in this branch's `holdout-tickets.txt` is implemented: an earlier run pushed it. For each other ticket:
+The tickets are those of step 4. A ticket whose number is already in this branch's `holdout-tickets.txt` is **done**: an earlier wave or run pushed it.
 
-1. Launch the `implementer` subagent with the prompt `<issue number>`. On the branch it commits and opens no PR. When any implementer stops on a question or a reason, stop and pass it on.
-2. Push the branch (`git push origin <branch>`) and go on to the next ticket: the PR and CI come once every ticket is pushed.
+Every `implementer` works in its own git worktree, on a new branch made from the HEAD of the branch when you launch it, commits there, opens no PR and ends its report with `Branch: <name>`. Its work reaches the branch only when you **merge** that branch: `git merge --no-edit <its branch>`. `.gitattributes` merges `holdout-tickets.txt` with `merge=union`, so the ticket numbers the implementers append there never conflict. When a merge fails on any other conflict, run `git merge --abort`; that is a **conflict**.
 
-Then run the full `dotnet test`. When it fails, stop and report the failed tests.
+Implement the tickets that are not done in **waves**, one wave after another:
 
-Then CI runs the holdout:
+1. Pick the wave: the tickets not done whose every ticket under **Blocked by** is done, and every ticket named by a line `Do #<n> first` under **Contention** too. Take at most three of them, lowest numbers first. When tickets are left but none qualifies, stop and say which tickets wait for which.
+2. Launch one `implementer` per ticket of the wave with the prompt `<issue number>`, all in a single message so they run concurrently, and wait for every report.
+3. Merge the branches of the implementers that did not stop, in the order of their ticket numbers.
+4. Build each ticket whose merge was a conflict again, one at a time in ticket order: launch a new `implementer` with the prompt `<issue number>`, wait for it and merge its branch.
+5. Run the full `dotnet test`. When it fails, stop and report the failed tests.
+6. Push the branch (`git push origin <branch>`).
+7. When any implementer of this wave stopped on a question or a reason, stop and pass every one of them on. Otherwise start the next wave; when every ticket is done, go on below.
+
+Keep for step 9 each wave with its tickets, and the number of conflicts with the tickets built again.
+
+The PR and CI come once every ticket is pushed. CI runs the holdout:
 
 1. Open a draft PR from the branch (`gh pr create --draft`) whose body holds a line `Closes #<n>` for every ticket. When a PR from the branch is open already, use it.
 2. Wait for CI.
 3. When all three checks pass, go to step 7.
-4. When `holdout` fails with failed IDs, do a **fix round**: for each ticket with failed IDs in turn, launch a new `implementer` with the prompt `<issue number> <its failed IDs>`. When any implementer stops on a question or a reason, stop and pass it on. Then push the branch and go back to point 2.
+4. When `holdout` fails with failed IDs, do a **fix round**: for each ticket with failed IDs in turn, launch a new `implementer` with the prompt `<issue number> <its failed IDs>`, wait for it and merge its branch before the next one starts. When any implementer stops on a question or a reason, stop and pass it on. Then push the branch and go back to point 2.
 5. When two fix rounds leave `holdout` failing, stop and report the failed IDs for the user to judge.
 
 Any other failed check, or a failed `holdout` without failed IDs, stops the run: report the failed checks with their failing lines, for `holdout` only the lines `run.sh` printed.
@@ -100,7 +109,7 @@ Once all three checks pass, read `.claude/skills/code-review/SKILL.md` and follo
 
 The **violations** are the findings labelled Violation that carry their citation. The judgement calls stay as they are and go into the PR in step 8.
 
-When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>`, then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
+When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>`, then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then merge its branch, push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
 
 The review runs once, over code that passed the holdout: CI alone checks the fixes.
 
@@ -121,6 +130,7 @@ Then list the existing tests the PR changed or deleted: in each file under `test
 Write the report to the report file the prompt names; the workflow puts it into the job summary, after the report of prepare. It holds:
 
 - the PR link and the tickets with their links
+- the waves of step 6, each with its tickets, and the number of conflicts with the tickets built again (0 and "None" when there were none)
 - the number of holdout fix rounds of step 6 (0, 1 or 2)
 - each point of step 8: passed, or failed and why
 - the changed or deleted tests, or "None"
