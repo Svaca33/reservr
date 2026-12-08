@@ -13,6 +13,12 @@ public sealed record LaneCreated(Guid LaneId) : IDomainEvent
     public Guid EntityId => LaneId;
 }
 
+/// <summary>A lane got another number.</summary>
+public sealed record LaneRenumbered(Guid LaneId) : IDomainEvent
+{
+    public Guid EntityId => LaneId;
+}
+
 /// <summary>A reservation was created.</summary>
 public sealed record ReservationCreated(Guid ReservationId) : IDomainEvent
 {
