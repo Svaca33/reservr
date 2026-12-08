@@ -5,6 +5,32 @@ public sealed class LaneOutage : Entity
 {
     public LaneOutage(Guid laneId, DateTimeOffset start, DateTimeOffset end)
     {
+        Validate(start, end);
+
+        Id = Guid.CreateVersion7();
+        LaneId = laneId;
+        Start = start.ToUniversalTime();
+        End = end.ToUniversalTime();
+        Record(new LaneOutageEntered(Id));
+    }
+
+    /// <summary>Moves the lane outage to another time range under the rules of entering one; a time range it already has records nothing.</summary>
+    public void Reschedule(DateTimeOffset start, DateTimeOffset end)
+    {
+        Validate(start, end);
+
+        if (start == Start && end == End)
+        {
+            return;
+        }
+
+        Start = start.ToUniversalTime();
+        End = end.ToUniversalTime();
+        Record(new LaneOutageChanged(Id));
+    }
+
+    private static void Validate(DateTimeOffset start, DateTimeOffset end)
+    {
         if (!LaneBooking.IsOnGrid(start))
         {
             throw new ArgumentOutOfRangeException(nameof(start), start, "A lane outage starts on a whole or half hour.");
@@ -19,12 +45,6 @@ public sealed class LaneOutage : Entity
         {
             throw new ArgumentOutOfRangeException(nameof(end), end, "A lane outage ends after it starts.");
         }
-
-        Id = Guid.CreateVersion7();
-        LaneId = laneId;
-        Start = start.ToUniversalTime();
-        End = end.ToUniversalTime();
-        Record(new LaneOutageEntered(Id));
     }
 
     // For EF Core.

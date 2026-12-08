@@ -42,3 +42,9 @@ public sealed record LaneOutageEntered(Guid LaneOutageId) : IDomainEvent
 {
     public Guid EntityId => LaneOutageId;
 }
+
+/// <summary>The time range of a lane outage was changed.</summary>
+public sealed record LaneOutageChanged(Guid LaneOutageId) : IDomainEvent
+{
+    public Guid EntityId => LaneOutageId;
+}
