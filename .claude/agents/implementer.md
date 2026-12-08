@@ -6,6 +6,7 @@ effort: medium
 skills:
   - tdd
 disallowedTools: Agent
+isolation: worktree
 hooks:
   PreToolUse:
     - matcher: "Read|Write|Edit|NotebookEdit|Glob|Grep|Bash"
