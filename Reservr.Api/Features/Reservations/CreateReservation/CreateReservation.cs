@@ -23,6 +23,15 @@ public sealed class CreateReservation : IEndpoint
     /// <summary>Times are UTC <see cref="DateTime"/>s, so they are written with <c>Z</c>.</summary>
     public sealed record LaneBookingResponse(Guid LaneId, DateTime Start, DateTime End);
 
+    public sealed record LaneOutageResponse(Guid Id, Guid LaneId, DateTime Start, DateTime End);
+
+    private sealed record Obstacles(LaneBookingResponse[] Conflicts, LaneOutageResponse[] Outages)
+    {
+        public static readonly Obstacles None = new([], []);
+
+        public bool Any => Conflicts.Length > 0 || Outages.Length > 0;
+    }
+
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost("/reservations", Handle)
             .WithName(nameof(CreateReservation))
@@ -57,7 +66,7 @@ public sealed class CreateReservation : IEndpoint
 
         var reservation = new Reservation(request.Customer!.Name!, request.Customer.Phone, request.Customer.Email, request.Note, bookings, now);
 
-        var conflicts = await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
+        var obstacles = await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -68,8 +77,8 @@ public sealed class CreateReservation : IEndpoint
             await db.Database.ExecuteSqlAsync(
                 $"SELECT id FROM lanes WHERE id = ANY({laneIds}) ORDER BY id FOR UPDATE", ct);
 
-            var found = await FindConflictsAsync(db, reservation, ct);
-            if (found.Length > 0)
+            var found = await FindObstaclesAsync(db, reservation, ct);
+            if (found.Any)
             {
                 return found;
             }
@@ -79,7 +88,7 @@ public sealed class CreateReservation : IEndpoint
             {
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
-                return Array.Empty<LaneBookingResponse>();
+                return Obstacles.None;
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException
                                                {
@@ -90,16 +99,20 @@ public sealed class CreateReservation : IEndpoint
                 // The exclusion constraint, not the lookup above, is what guarantees no conflict.
                 await transaction.RollbackAsync(ct);
                 db.ChangeTracker.Clear();
-                return await FindConflictsAsync(db, reservation, ct);
+                return await FindObstaclesAsync(db, reservation, ct);
             }
         }, cancellationToken);
 
-        if (conflicts.Length > 0)
+        if (obstacles.Any)
         {
             return TypedResults.Problem(
                 statusCode: StatusCodes.Status409Conflict,
-                title: "A lane is already booked for part of the requested time.",
-                extensions: new Dictionary<string, object?> { ["conflicts"] = conflicts });
+                title: "A lane is already booked or out of service for part of the requested time.",
+                extensions: new Dictionary<string, object?>
+                {
+                    ["conflicts"] = obstacles.Conflicts,
+                    ["outages"] = obstacles.Outages,
+                });
         }
 
         return TypedResults.Created($"/reservations/{reservation.Id}", ToResponse(reservation));
@@ -209,6 +222,31 @@ public sealed class CreateReservation : IEndpoint
         }
 
         return bookings;
+    }
+
+    private static async Task<Obstacles> FindObstaclesAsync(
+        ReservrDbContext db, Reservation reservation, CancellationToken cancellationToken) =>
+        new(await FindConflictsAsync(db, reservation, cancellationToken),
+            await FindOutagesAsync(db, reservation, cancellationToken));
+
+    /// <summary>The lane outages that a lane booking of <paramref name="reservation"/> overlaps, ordered by the position of their lane in the request, then by start.</summary>
+    private static async Task<LaneOutageResponse[]> FindOutagesAsync(
+        ReservrDbContext db, Reservation reservation, CancellationToken cancellationToken)
+    {
+        var laneIds = reservation.LaneBookings.Select(b => b.LaneId).ToArray();
+        var from = reservation.LaneBookings.Min(b => b.Start);
+        var to = reservation.LaneBookings.Max(b => b.End);
+        var stored = await db.LaneOutages
+            .AsNoTracking()
+            .Where(o => laneIds.Contains(o.LaneId) && o.Start < to && o.End > from)
+            .ToListAsync(cancellationToken);
+
+        return reservation.LaneBookings
+            .SelectMany(b => stored
+                .Where(o => o.LaneId == b.LaneId && o.Start < b.End && o.End > b.Start)
+                .OrderBy(o => o.Start))
+            .Select(o => new LaneOutageResponse(o.Id, o.LaneId, o.Start.UtcDateTime, o.End.UtcDateTime))
+            .ToArray();
     }
 
     /// <summary>The lane bookings of <paramref name="reservation"/> that overlap a stored lane booking on the same lane, in the order of the request. Lane bookings of cancelled reservations no longer occupy their lanes and are left out.</summary>
