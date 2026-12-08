@@ -1,0 +1,2 @@
+# Each implementer appends its ticket number on its own branch; union keeps every line when /ship merges them.
+holdout-tickets.txt merge=union

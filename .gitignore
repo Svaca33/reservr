@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Worktrees Claude Code creates for subagents with isolation: worktree
+.claude/worktrees/
+
 # User-specific files
 *.rsuser
 *.suo
