@@ -1,0 +1,3 @@
+# A human owns every file, so the human-approval ruleset accepts only their
+# approval and a PR opened by the Claude GitHub App cannot be merged without it.
+* @Svaca33
