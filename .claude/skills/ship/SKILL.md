@@ -15,6 +15,8 @@ The holdout stays unseen here too: read none of its test values, and give each s
 
 Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command. Your working directory stays in `reservr`; where `../reservr-holdout` exists, reach it by path, and run git there as `git -C ../reservr-holdout <command>`.
 
+Launch every subagent (holdout-author, implementer, the reviewers) in the foreground, never in the background: in CI the end of your turn ends the run, and a background subagent dies with it.
+
 Never merge a PR, never push to `main` of `reservr`, and never change a path under `.github/` or `.claude/`.
 
 ## Stops
@@ -80,7 +82,7 @@ Every `implementer` works in its own git worktree, on a new branch made from the
 Implement the tickets that are not done in **waves**, one wave after another:
 
 1. Pick the wave: the tickets not done whose every ticket under **Blocked by** is done, and every ticket named by a line `Do #<n> first` under **Contention** too. Take at most three of them, lowest numbers first. When tickets are left but none qualifies, stop and say which tickets wait for which.
-2. Launch one `implementer` per ticket of the wave with the prompt `<issue number>`, all in a single message so they run concurrently, and wait for every report.
+2. Launch one `implementer` per ticket of the wave with the prompt `<issue number>`, in the foreground (`run_in_background: false`), all in a single message: several Agent calls in one message run concurrently even so. Wait for every report before you do anything else.
 3. Merge the branches of the implementers that did not stop, in the order of their ticket numbers.
 4. Build each ticket whose merge was a conflict again, one at a time in ticket order: launch a new `implementer` with the prompt `<issue number>`, wait for it and merge its branch.
 5. Run the full `dotnet test`. When it fails, stop and report the failed tests.
