@@ -48,3 +48,9 @@ public sealed record LaneOutageChanged(Guid LaneOutageId) : IDomainEvent
 {
     public Guid EntityId => LaneOutageId;
 }
+
+/// <summary>A lane outage was removed.</summary>
+public sealed record LaneOutageRemoved(Guid LaneOutageId) : IDomainEvent
+{
+    public Guid EntityId => LaneOutageId;
+}

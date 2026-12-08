@@ -29,6 +29,9 @@ public sealed class LaneOutage : Entity
         Record(new LaneOutageChanged(Id));
     }
 
+    /// <summary>Records that the lane outage is removed; the caller deletes it.</summary>
+    public void Remove() => Record(new LaneOutageRemoved(Id));
+
     private static void Validate(DateTimeOffset start, DateTimeOffset end)
     {
         if (!LaneBooking.IsOnGrid(start))

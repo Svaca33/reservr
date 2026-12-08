@@ -25,7 +25,14 @@ public sealed class RemoveLaneOutage : IEndpoint
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "No lane has this id.");
         }
 
-        await db.LaneOutages.Where(o => o.Id == id && o.LaneId == laneId).ExecuteDeleteAsync(cancellationToken);
+        var outage = await db.LaneOutages.SingleOrDefaultAsync(o => o.Id == id && o.LaneId == laneId, cancellationToken);
+        if (outage is not null)
+        {
+            outage.Remove();
+            db.LaneOutages.Remove(outage);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         return TypedResults.NoContent();
     }
 }

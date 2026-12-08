@@ -40,4 +40,15 @@ public sealed class LaneOutageTests
         Assert.Equal(Ten, outage.Start);
         Assert.Equal(Ten.AddHours(4), outage.End);
     }
+
+    [Fact]
+    public void Removed_lane_outage_records_the_removal()
+    {
+        var outage = new LaneOutage(Guid.NewGuid(), Ten, Ten.AddHours(4));
+        outage.ClearDomainEvents();
+
+        outage.Remove();
+
+        Assert.Equal(new LaneOutageRemoved(outage.Id), Assert.Single(outage.DomainEvents));
+    }
 }
