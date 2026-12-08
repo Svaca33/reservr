@@ -23,6 +23,8 @@ public sealed class ReservrDbContext : DbContext
 
     public DbSet<LaneBooking> LaneBookings => Set<LaneBooking>();
 
+    public DbSet<LaneOutage> LaneOutages => Set<LaneOutage>();
+
     /// <summary>
     /// Saves the changes and publishes the domain events the entities recorded through
     /// <c>pg_notify</c> in the same transaction, so a rolled-back change is never announced (ADR 0006).
