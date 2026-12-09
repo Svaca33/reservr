@@ -54,7 +54,7 @@ Then push the branch (`git push -u origin <branch>`): holdout-author reads the s
 
 Run `gh workflow run ship.yml --ref main -f branch=<branch>`. It prints the URL of the run it created; when it prints none, take it from `gh run list --workflow ship.yml --event workflow_dispatch --limit 1 --json url --jq ".[0].url"`.
 
-Tell the user the run's URL and that the run's summary will hold either the step 9 report or the reason it stopped. The local part ends here.
+Tell the user the run's URL and that the run's summary will hold either the step 9 report or the reason it stopped, and that `/retro <branch>` in a new session gathers the retro findings of every job. The local part ends here.
 
 ## 4. Tickets
 
