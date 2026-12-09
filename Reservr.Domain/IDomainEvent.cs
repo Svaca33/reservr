@@ -31,6 +31,12 @@ public sealed record ReservationCancelled(Guid ReservationId) : IDomainEvent
     public Guid EntityId => ReservationId;
 }
 
+/// <summary>The start or end of one or more lane bookings of a reservation changed.</summary>
+public sealed record ReservationLaneBookingTimesChanged(Guid ReservationId) : IDomainEvent
+{
+    public Guid EntityId => ReservationId;
+}
+
 /// <summary>The contact details of a reservation were corrected.</summary>
 public sealed record ReservationContactDetailsCorrected(Guid ReservationId) : IDomainEvent
 {

@@ -17,21 +17,7 @@ public sealed class LaneBooking
 
     internal LaneBooking(Guid reservationId, Guid laneId, DateTimeOffset start, DateTimeOffset end)
     {
-        if (!IsOnGrid(start))
-        {
-            throw new ArgumentOutOfRangeException(nameof(start), start, "A lane booking starts on a whole or half hour.");
-        }
-
-        if (!IsOnGrid(end))
-        {
-            throw new ArgumentOutOfRangeException(nameof(end), end, "A lane booking ends on a whole or half hour.");
-        }
-
-        if (!IsAllowedLength(start, end))
-        {
-            throw new ArgumentOutOfRangeException(nameof(end), end,
-                $"A lane booking lasts from {MinLength.TotalMinutes} to {MaxLength.TotalMinutes} minutes.");
-        }
+        Validate(start, end);
 
         Id = Guid.CreateVersion7();
         ReservationId = reservationId;
@@ -65,6 +51,33 @@ public sealed class LaneBooking
     public bool IsCancelled { get; private set; }
 
     internal void Cancel() => IsCancelled = true;
+
+    /// <summary>Moves the lane booking to another time range under the rules of creating one.</summary>
+    internal void Reschedule(DateTimeOffset start, DateTimeOffset end)
+    {
+        Validate(start, end);
+        Start = start.ToUniversalTime();
+        End = end.ToUniversalTime();
+    }
+
+    internal static void Validate(DateTimeOffset start, DateTimeOffset end)
+    {
+        if (!IsOnGrid(start))
+        {
+            throw new ArgumentOutOfRangeException(nameof(start), start, "A lane booking starts on a whole or half hour.");
+        }
+
+        if (!IsOnGrid(end))
+        {
+            throw new ArgumentOutOfRangeException(nameof(end), end, "A lane booking ends on a whole or half hour.");
+        }
+
+        if (!IsAllowedLength(start, end))
+        {
+            throw new ArgumentOutOfRangeException(nameof(end), end,
+                $"A lane booking lasts from {MinLength.TotalMinutes} to {MaxLength.TotalMinutes} minutes.");
+        }
+    }
 
     /// <summary>Whether <paramref name="time"/> is on a whole or half hour of the venue's local time.</summary>
     public static bool IsOnGrid(DateTimeOffset time) =>

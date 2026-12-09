@@ -141,6 +141,68 @@ public sealed class Reservation : Entity
     }
 
     /// <summary>
+    /// Changes the start, the end or both of the named lane bookings, all or nothing, under the rules of
+    /// creating a reservation: a start that changes is not before <paramref name="now"/> (a start that stays
+    /// may be, and the end is not checked against now), and all lane bookings still share an instant. A
+    /// started reservation can be changed too. Records an event only when a time range changes.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The reservation is cancelled.</exception>
+    /// <exception cref="ArgumentException">A lane is not in the reservation or named twice, or no shared time remains.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A time breaks the rules; nothing changes.</exception>
+    public void ChangeLaneBookingTimes(
+        IEnumerable<(Guid LaneId, DateTimeOffset? Start, DateTimeOffset? End)> changes, DateTimeOffset now)
+    {
+        if (IsCancelled)
+        {
+            throw new InvalidOperationException("A cancelled reservation cannot be changed.");
+        }
+
+        var named = changes.ToArray();
+        if (named.Select(c => c.LaneId).Distinct().Count() != named.Length)
+        {
+            throw new ArgumentException("A lane appears at most once in a change.", nameof(changes));
+        }
+
+        var resulting = _laneBookings.ToDictionary(b => b.LaneId, b => (b.Start, b.End));
+        foreach (var (laneId, start, end) in named)
+        {
+            if (!resulting.TryGetValue(laneId, out var current))
+            {
+                throw new ArgumentException("A lane booking of the reservation is named by a lane it has.", nameof(changes));
+            }
+
+            if (start is { } newStart && newStart != current.Start && newStart < now)
+            {
+                throw new ArgumentOutOfRangeException(nameof(changes), start, "A start that changes is not before now.");
+            }
+
+            resulting[laneId] = (start?.ToUniversalTime() ?? current.Start, end?.ToUniversalTime() ?? current.End);
+        }
+
+        if (!HaveSharedTime(resulting.Values))
+        {
+            throw new ArgumentException("A reservation needs lane bookings that all share at least one instant.", nameof(changes));
+        }
+
+        var moved = _laneBookings.Where(b => resulting[b.LaneId] != (b.Start, b.End)).ToArray();
+        foreach (var booking in moved)
+        {
+            // Validates before anything is stored: a throw leaves earlier lane bookings moved, so check all first.
+            LaneBooking.Validate(resulting[booking.LaneId].Start, resulting[booking.LaneId].End);
+        }
+
+        foreach (var booking in moved)
+        {
+            booking.Reschedule(resulting[booking.LaneId].Start, resulting[booking.LaneId].End);
+        }
+
+        if (moved.Length > 0)
+        {
+            Record(new ReservationLaneBookingTimesChanged(Id));
+        }
+    }
+
+    /// <summary>
     /// Replaces the reservation contact details with the given values, which follow the rules of
     /// creating a reservation. Records an event only when something changes. A cancelled or
     /// started reservation can be corrected too.
