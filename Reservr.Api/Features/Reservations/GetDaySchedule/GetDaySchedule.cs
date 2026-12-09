@@ -17,7 +17,7 @@ public sealed class GetDaySchedule : IEndpoint
     private static readonly TimeOnly Opens = new(8, 0);
 
     /// <summary>The domain events that change a day schedule.</summary>
-    private static readonly Type[] Concerning = [typeof(LaneCreated), typeof(LaneRenumbered), typeof(LaneOutageEntered), typeof(LaneOutageChanged), typeof(LaneOutageRemoved), typeof(ReservationCreated), typeof(ReservationCancelled), typeof(ReservationContactDetailsCorrected)];
+    private static readonly Type[] Concerning = [typeof(LaneCreated), typeof(LaneRenumbered), typeof(LaneOutageEntered), typeof(LaneOutageChanged), typeof(LaneOutageRemoved), typeof(ReservationCreated), typeof(ReservationCancelled), typeof(ReservationLaneBookingTimesChanged), typeof(ReservationContactDetailsCorrected)];
 
     public sealed record DayScheduleResponse(
         string Date, DateTime OpensAt, DateTime ClosesAt, LaneResponse[] Lanes, ReservationResponse[] Reservations,
