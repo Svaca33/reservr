@@ -316,8 +316,10 @@ jobs:
 
             # The findings go to the private holdout repository, committed by this step, not by an
             # agent. A worktree from origin/main pushes this one commit and nothing the clone holds.
+            # A failure leaves its ::error:: in the log and fails neither prepare nor, through it, build.
             - name: Commit the retro to reservr-holdout
               if: always() && steps.retro_report.outputs.findings == 'true'
+              continue-on-error: true
               env:
                   HOLDOUT: ${{ steps.prep.outputs.holdout }}
               run: |
