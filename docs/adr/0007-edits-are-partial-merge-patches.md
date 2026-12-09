@@ -11,5 +11,6 @@ The staff member UI is to save an edit of existing data as soon as the staff mem
 ## Consequences
 
 - An edit targets a narrow sub-resource, never the whole aggregate, so an edit endpoint opens changing only what it names (spec 0003 refused `PATCH` on the whole reservation for this reason).
+- An item of a collection is addressed by its key inside an array element, and the collection is not replaced as a whole, unlike arrays in RFC 7396: `PATCH /reservations/{id}/lane-bookings` names each lane booking it changes by its `laneId`, and the others stay as they are (spec 0008). Replacing the whole array would make the client resend every item and could overwrite a colleague's change.
 - For the same field the last write wins. Protection against concurrent edits (optimistic concurrency) is left to its own ADR.
 - Commands that are not edits of existing data, such as creating or cancelling a reservation, stay `POST`s (ADR 0006).
