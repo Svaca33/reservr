@@ -200,6 +200,19 @@ public sealed class ChangeLaneBookingTimesTests(ReservationAppFixture fixture)
             new Range(lane2, "2026-12-06T17:00:00Z", "2026-12-06T19:00:00Z"));
     }
 
+    [Fact]
+    public async Task R3_reports_shared_time_together_with_other_errors()
+    {
+        var (lane1, lane2) = (await CreateLaneAsync(), await CreateLaneAsync());
+        var a = await CreateReservationAsync(Booking(lane1, "18:00", "20:00"), Booking(lane2, "18:00", "20:00"));
+
+        using var response = await ChangeRawAsync(
+            a.ToString(),
+            JsonSerializer.Serialize(new { laneBookings = new[] { Item(lane1, Local("20:00"), Local("22:00")) }, note = "x" }));
+
+        await AssertInvalidAsync(response, "note", "laneBookings");
+    }
+
     // ---- R4 ----
 
     [Fact]

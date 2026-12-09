@@ -176,6 +176,8 @@ public sealed class ChangeLaneBookingTimes : IEndpoint
 
         var changes = new List<(Guid LaneId, DateTimeOffset Start, DateTimeOffset End)>();
         var seenLanes = new HashSet<Guid>();
+        var resultingRanges = new Dictionary<Guid, (DateTimeOffset Start, DateTimeOffset End)>();
+        var allTimeRangesValid = true;
         for (var i = 0; i < items.Length; i++)
         {
             var item = items[i];
@@ -237,7 +239,17 @@ public sealed class ChangeLaneBookingTimes : IEndpoint
 
             if (!startOk || !endOk)
             {
+                allTimeRangesValid = false;
                 continue;
+            }
+
+            if (end > start)
+            {
+                resultingRanges[item.LaneId] = (start, end);
+            }
+            else
+            {
+                allTimeRangesValid = false;
             }
 
             // An error of order or length is on the field the request changes, and on end when it changes both.
@@ -257,10 +269,10 @@ public sealed class ChangeLaneBookingTimes : IEndpoint
             }
         }
 
-        if (errors.Count == 0)
+        if (allTimeRangesValid)
         {
             var resulting = reservation.LaneBookings
-                .Select(b => changes.Where(c => c.LaneId == b.LaneId).Select(c => (c.Start, c.End)).DefaultIfEmpty((b.Start, b.End)).First());
+                .Select(b => resultingRanges.TryGetValue(b.LaneId, out var range) ? range : (b.Start, b.End));
             if (!Reservation.HaveSharedTime(resulting))
             {
                 AddError(errors, "laneBookings", "All lane bookings must share at least one instant.");
