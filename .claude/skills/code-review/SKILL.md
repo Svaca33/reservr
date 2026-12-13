@@ -47,7 +47,7 @@ When none finds a spec, ask the user where it is. When there is none, skip the S
 The standards, strongest first:
 
 1. `CLAUDE.md`.
-2. Every ADR in `docs/adr/` in force: its Status, if it has one, is neither `deprecated` nor `superseded by ADR-NNNN`.
+2. Every ADR in `docs/adr/` in force: its Status, if it has one, is neither `deprecated` nor `superseded by ADR-NNNN`. `grep -l -i -E '^-? *status:? *(deprecated|superseded)' docs/adr/*.md` lists the ADRs out of force; every other ADR is in force.
 3. The smell baseline in `.claude/skills/code-review/SMELLS.md`, which applies only where 1 and 2 are silent.
 
 The **rejected concepts** are the files in `.out-of-scope/`, when the folder exists: what the user decided never to do, and why.
