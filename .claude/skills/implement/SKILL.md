@@ -5,7 +5,7 @@ argument-hint: "<issue number> [<failed holdout IDs> | Review findings: ...]"
 disable-model-invocation: true
 ---
 
-Implement the ticket whose issue number is in the arguments. When the arguments hold no single issue number, ask for one. Any further arguments are either IDs of failed holdout examples (`Spec0002 R4.E3`) or, after a line `Review findings:`, violations found by code-review, each with its citation.
+Implement the ticket whose issue number is in the arguments. When the arguments hold no single issue number, ask for one. Any further arguments are either IDs of failed holdout examples (`Spec0002 R4.E3`) or, after a line `Review findings:`, findings of code-review (its violations, or judgement calls the user picked), each with its citation.
 
 Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command.
 

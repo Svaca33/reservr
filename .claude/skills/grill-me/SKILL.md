@@ -1,10 +1,13 @@
 ---
 name: grill-me
 description: Relentless interview that turns a plan into a design tree and an example map, ready for /ship in the same session.
+argument-hint: "[#<issue number>]"
 disable-model-invocation: true
 ---
 
 Interview the user relentlessly until you reach a shared understanding, held in two shapes: a **design tree** of the decisions in scope and an **example map** of the rules those decisions produce. Your only output is messages in this conversation; afterwards the user runs `/ship` in this same session, which writes the spec from them.
+
+With an issue as the argument (`#12`), the plan to grill is that issue: read it with its comments (`gh issue view 12 --comments`). It is the spec's **origin**: /ship records it as `Origin: #12`.
 
 ## Scope
 

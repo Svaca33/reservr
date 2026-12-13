@@ -4,6 +4,8 @@
 # - build (steps 6–9): implementation, CI, review and one checked PR. It never sees the holdout:
 #   the holdout runs only as the holdout check of ci.yml, whose log prints failed example IDs.
 # Started by the local part: gh workflow run ship.yml --ref main -f branch=<branch>
+# A fix run (-f fix="Standards 1, Spec 2", started by /retro) skips prepare and runs only the
+# section Fix of the skill in build, on the branch's open PR.
 # After each job, its Retro step proposes changes to the line (.claude/skills/retro/SKILL.md).
 name: Ship
 # The branch in the run's title, so /retro finds the runs of one branch.
@@ -15,6 +17,11 @@ on:
             branch:
                 description: "Branch the local /ship pushed (ship-<spec file name>)"
                 required: true
+                type: string
+            fix:
+                description: "Judgement calls of the open PR to fix, by axis and number (Standards 1, Spec 2); empty for a full run"
+                required: false
+                default: ""
                 type: string
 
 concurrency:
@@ -32,6 +39,7 @@ permissions:
 
 jobs:
     prepare:
+        if: inputs.fix == ''
         runs-on: ubuntu-latest
         timeout-minutes: 150
         env:
@@ -189,6 +197,16 @@ jobs:
                   # A stop, or an end without a report, fails the job, so build does not start.
                   [ ! -f "$SHIP_DIR/stop.md" ] && [ -f "$SHIP_DIR/report.md" ]
 
+            # The report, already in the summary, for /retro: its spec problems filed as later.
+            # It holds holdout test IDs and no test values.
+            - name: Upload the prepare report
+              if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: prepare-report
+                  path: ${{ runner.temp }}/ship/report.md
+                  if-no-files-found: ignore
+
             # Context use of each agent of the job's session, from the transcripts on the runner.
             # Only the table of numbers leaves the runner: the transcripts are neither uploaded
             # nor printed (the prepare one holds the holdout values, and this repository is public).
@@ -224,8 +242,10 @@ jobs:
                   # runs from, not of the branch Claude changed.
                   git show "$GITHUB_SHA:scripts/retro-digest.py" > "$RUNNER_TEMP/retro/retro-digest.py"
                   git show "$GITHUB_SHA:scripts/context-report.py" > "$RUNNER_TEMP/retro/context-report.py"
-                  git archive "$GITHUB_SHA" CLAUDE.md .claude .github scripts docs/adr tests/Reservr.ArchitectureTests \
-                    | tar -x -C "$RUNNER_TEMP/retro/line"
+                  line=(CLAUDE.md .claude .github scripts docs/adr tests/Reservr.ArchitectureTests)
+                  # The rejected concepts, once the first one exists.
+                  if git cat-file -e "$GITHUB_SHA:.out-of-scope" 2>/dev/null; then line+=(.out-of-scope); fi
+                  git archive "$GITHUB_SHA" "${line[@]}" | tar -x -C "$RUNNER_TEMP/retro/line"
                   # What the Retro step must leave as it is.
                   { git rev-parse HEAD; git status --porcelain; } > "$RUNNER_TEMP/retro/repo-before.txt"
                   status=0
@@ -344,10 +364,13 @@ jobs:
 
     build:
         needs: prepare
+        # A fix run skips prepare; a skipped need skips build unless the condition names it.
+        if: ${{ !cancelled() && (needs.prepare.result == 'success' || (inputs.fix != '' && needs.prepare.result == 'skipped')) }}
         runs-on: ubuntu-latest
         timeout-minutes: 300
         env:
             BRANCH: ${{ inputs.branch }}
+            FIX: ${{ inputs.fix }}
         steps:
             # No step of this job may use a reservr-holdout secret. Each job runs on a fresh
             # runner, so the clone of prepare is not here; this fails if anything put one here.
@@ -366,6 +389,12 @@ jobs:
                   echo "SHIP_DIR=$RUNNER_TEMP/ship" >> "$GITHUB_ENV"
                   if ! [[ "$BRANCH" =~ ^ship-[a-z0-9][a-z0-9-]*$ ]]; then
                     echo "::error::The branch must be ship-<spec file name>, got: $BRANCH"
+                    exit 1
+                  fi
+                  # The fix input goes into the prompt, so only a list of axes and numbers passes.
+                  item='(Spec|Standards) [1-9][0-9]*'
+                  if [ -n "$FIX" ] && ! [[ "$FIX" =~ ^$item(,\ $item)*$ ]]; then
+                    echo "::error::fix must list judgement calls as Standards 1, Spec 2, got: $FIX"
                     exit 1
                   fi
                   echo "spec=docs/specs/${BRANCH#ship-}.md" >> "$GITHUB_OUTPUT"
@@ -408,7 +437,7 @@ jobs:
                           "environment": [
                             "$defaults",
                             "Source control: github.com/${{ github.repository_owner }}/reservr is the user's own repository.",
-                            "This is an unattended GitHub Actions run of the build job of the /ship workflow on the branch ${{ inputs.branch }}. It pushes that branch, opens one draft pull request from it, waits for its CI, reads the logs of failed CI jobs and marks the pull request ready for review."
+                            "This is an unattended GitHub Actions run of the build job of the /ship workflow on the branch ${{ inputs.branch }}. It pushes that branch, opens one draft pull request from it or edits the open one, waits for its CI, reads the logs of failed CI jobs and marks the pull request ready for review."
                           ],
                           "hard_deny": [
                             "$defaults",
@@ -445,7 +474,7 @@ jobs:
                       - Stop file: ${{ runner.temp }}/ship/stop.md
                       - Report file: ${{ runner.temp }}/ship/report.md
 
-                      The prepare job has done steps 4 and 5. Read .claude/skills/ship/SKILL.md and follow it from step 6 to step 9 for this spec and branch.
+                      ${{ inputs.fix == '' && 'The prepare job has done steps 4 and 5. Read .claude/skills/ship/SKILL.md and follow it from step 6 to step 9 for this spec and branch.' || format('This is a fix run of the judgement calls {0}. Read .claude/skills/ship/SKILL.md and follow its section Fix for this spec and branch.', inputs.fix) }}
                       Every stop there goes to the stop file as its section Stops describes, and ends the run.
                       Never merge a pull request, never push to main of reservr, and never change .github/ or .claude/.
 
@@ -535,8 +564,10 @@ jobs:
                   # runs from, not of the branch Claude changed.
                   git show "$GITHUB_SHA:scripts/retro-digest.py" > "$RUNNER_TEMP/retro/retro-digest.py"
                   git show "$GITHUB_SHA:scripts/context-report.py" > "$RUNNER_TEMP/retro/context-report.py"
-                  git archive "$GITHUB_SHA" CLAUDE.md .claude .github scripts docs/adr tests/Reservr.ArchitectureTests \
-                    | tar -x -C "$RUNNER_TEMP/retro/line"
+                  line=(CLAUDE.md .claude .github scripts docs/adr tests/Reservr.ArchitectureTests)
+                  # The rejected concepts, once the first one exists.
+                  if git cat-file -e "$GITHUB_SHA:.out-of-scope" 2>/dev/null; then line+=(.out-of-scope); fi
+                  git archive "$GITHUB_SHA" "${line[@]}" | tar -x -C "$RUNNER_TEMP/retro/line"
                   # What the Retro step must leave as it is.
                   { git rev-parse HEAD; git status --porcelain; } > "$RUNNER_TEMP/retro/repo-before.txt"
                   status=0

@@ -18,6 +18,8 @@ This skill takes the current conversation and your understanding of the codebase
 
 3. Write the spec in English using the template below. It is complete when every rule, every example, every part of the contract, every decision and every unanswered question from the conversation sits in exactly one section, every domain term is the glossary's or recorded in Decisions, and every contradiction with an ADR is recorded. Then tell the user the file's path, and list the new or changed terms and superseded ADRs that `GLOSSARY.md` and `docs/adr/` don't reflect yet.
 
+When grill-me started from an issue (`/grill-me #12`), the spec's first line is `Origin: #12`; a revised spec adds the number to its existing Origin line (`Origin: #9, #12`).
+
 The spec describes behaviour and decisions in prose and tables, free of source file paths and code: those go stale as soon as the code moves. HTTP methods, routes and status codes are behaviour, and belong in the contract.
 
 <spec-template>

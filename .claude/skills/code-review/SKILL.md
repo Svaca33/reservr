@@ -50,12 +50,15 @@ The standards, strongest first:
 2. Every ADR in `docs/adr/` in force: its Status, if it has one, is neither `deprecated` nor `superseded by ADR-NNNN`.
 3. The smell baseline in `.claude/skills/code-review/SMELLS.md`, which applies only where 1 and 2 are silent.
 
+The **rejected concepts** are the files in `.out-of-scope/`, when the folder exists: what the user decided never to do, and why.
+
 ## 4. Launch both reviewers
 
 Launch the `spec-reviewer` and `standards-reviewer` subagents in one message, in the foreground, and wait for both reports. Each prompt holds the diff command with your fixed point and the commit list, and in addition:
 
 - spec-reviewer: the spec paths and the ticket numbers, or "No tickets";
-- standards-reviewer: the paths of the standards from step 3, in that order.
+- standards-reviewer: the paths of the standards from step 3, in that order;
+- both: the paths of the rejected concepts, or "None".
 
 Their definitions hold the rest of the brief. Give them only these inputs, so their reading of the diff stays independent of yours.
 
