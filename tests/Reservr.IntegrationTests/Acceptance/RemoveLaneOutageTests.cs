@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace Reservr.IntegrationTests.Acceptance;
@@ -72,6 +73,63 @@ public sealed class RemoveLaneOutageTests(ReservationAppFixture fixture)
 
         using var notGuid = await fixture.Api.DeleteAsync("/lanes/abc/outages/abc");
         await AssertStatusAsync(notGuid, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task R8_E7()
+    {
+        var lane1 = await CreateLaneAsync();
+        var x = await EnterOutageAsync(lane1, "2026-12-12", "10:00", "14:00");
+
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, 10).Select(_ => fixture.Api.DeleteAsync($"/lanes/{lane1}/outages/{x}")));
+
+        foreach (var response in responses)
+        {
+            using (response)
+            {
+                await AssertStatusAsync(response, HttpStatusCode.NoContent);
+            }
+        }
+
+        using var booked = await BookAsync(lane1, "2026-12-12", "10:00", "14:00");
+        await AssertStatusAsync(booked, HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task R8_E8()
+    {
+        var lane1 = await CreateLaneAsync();
+        var x = await EnterOutageAsync(lane1, "2026-12-12", "10:00", "12:00");
+        var change = $$"""{ "start": "{{At("2026-12-12", "14:00")}}", "end": "{{At("2026-12-12", "16:00")}}" }""";
+
+        var removal = fixture.Api.DeleteAsync($"/lanes/{lane1}/outages/{x}");
+        var changes = Enumerable.Range(0, 9).Select(_ => fixture.Api.PatchAsync(
+            $"/lanes/{lane1}/outages/{x}", new StringContent(change, Encoding.UTF8, "application/json"))).ToArray();
+        var responses = await Task.WhenAll(changes.Prepend(removal));
+
+        foreach (var response in responses[..1])
+        {
+            using (response)
+            {
+                await AssertStatusAsync(response, HttpStatusCode.NoContent);
+            }
+        }
+
+        foreach (var response in responses[1..])
+        {
+            using (response)
+            {
+                Assert.True(
+                    response.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound,
+                    $"Expected 200 or 404, got {(int)response.StatusCode}.");
+            }
+        }
+
+        using var first = await BookAsync(lane1, "2026-12-12", "10:00", "12:00");
+        await AssertStatusAsync(first, HttpStatusCode.Created);
+        using var second = await BookAsync(lane1, "2026-12-12", "14:00", "16:00");
+        await AssertStatusAsync(second, HttpStatusCode.Created);
     }
 
     // ---- Helpers ----
