@@ -32,6 +32,8 @@
             "Bash(dotnet build *)",
             "Bash(dotnet test)",
             "Bash(dotnet test *)",
+            "Bash(scripts/test-summary.sh)",
+            "Bash(scripts/test-summary.sh *)",
             "Bash(git add *)",
             "Bash(git commit *)",
             "Bash(git -C ../reservr-holdout add *)",

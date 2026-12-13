@@ -25,7 +25,7 @@ Call the Skill tool with "tdd" and follow it for each example the ticket lists, 
 
 **Gaps in the spec.** When the spec leaves something open and a different outcome would harm the venue's operation or break the Interface contract, stop and ask the user. Otherwise take the framework's default behaviour.
 
-**Scope.** Change only the ticket's slice, `Reservr.Domain`, persistence (entity configuration, `DbSet`, migration) and your own tests, and append the ticket number as a new line to `holdout-tickets.txt` unless it is there already. Specs, ADRs, CI, hooks, skills and all other tests stay as they are. With review findings, every slice this branch changes (`git diff --name-only origin/main...HEAD`) counts as the ticket's slice. When the ticket truly needs another file, ask the user first.
+**Scope.** Change only the ticket's slice, `Reservr.Domain`, persistence (entity configuration, `DbSet`, migration), shared HTTP plumbing in `Reservr.Api/Infrastructure` and your own tests, and append the ticket number as a new line to `holdout-tickets.txt` unless it is there already. Specs, ADRs, CI, hooks, skills and all other tests stay as they are. With review findings, every slice this branch changes (`git diff --name-only origin/main...HEAD`) counts as the ticket's slice. When the ticket truly needs another file, ask the user first.
 
 **Holdout.** Holdout tests stay unseen so the code fits the spec rather than the tests: never open `../reservr-holdout` or the `reservr-holdout` repository.
 
@@ -35,7 +35,7 @@ Call the Skill tool with "tdd" and follow it for each example the ticket lists, 
 
 ## 4. Commit
 
-The ticket is done when every one of its examples has a green acceptance test (with review findings: every finding is fixed or declined), `dotnet build` succeeds and the full `dotnet test` passes. Then commit.
+The ticket is done when every one of its examples has a green acceptance test (with review findings: every finding is fixed or declined), `dotnet build` succeeds and the full test suite passes: run it as `scripts/test-summary.sh`, with the Bash timeout at 600000. Then commit.
 
 In branch mode you are done here: report the commits you made (`git log --oneline`) and the result of the full `dotnet test`. With review findings, add each finding as fixed or declined, with the reason for each decline.
 

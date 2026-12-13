@@ -87,7 +87,7 @@ Implement the tickets that are not done in **waves**, one wave after another:
 2. Launch one `implementer` per ticket of the wave with the prompt `<issue number>`, in the foreground (`run_in_background: false`), all in a single message: several Agent calls in one message run concurrently even so. Wait for every report before you do anything else.
 3. Merge the branches of the implementers that did not stop, in the order of their ticket numbers.
 4. Build each ticket whose merge was a conflict again, one at a time in ticket order: launch a new `implementer` with the prompt `<issue number>`, wait for it and merge its branch.
-5. Run the full `dotnet test`. When it fails, stop and report the failed tests.
+5. Run the full test suite as `scripts/test-summary.sh`, in the foreground with the Bash timeout at 600000. When it fails, stop and report the failed tests. Skip it when the wave had one implementer and its merge was a fast-forward: that implementer's report already holds the full run on HEAD.
 6. Push the branch (`git push origin <branch>`).
 7. When any implementer of this wave stopped on a question or a reason, stop and pass every one of them on. Otherwise start the next wave; when every ticket is done, go on below.
 
@@ -103,7 +103,7 @@ The PR and CI come once every ticket is pushed. CI runs the holdout:
 
 Any other failed check, or a failed `holdout` without failed IDs, stops the run: report the failed checks with their failing lines, for `holdout` only the lines `run.sh` printed.
 
-**Wait for CI.** CI runs on the PR, so a push starts it only once the PR exists. Wait for the run of the last pushed commit, never an older one: `gh pr view <pr> --json headRefOid --jq .headRefOid` must print what `git rev-parse HEAD` prints (ask again until it does). Then run `gh pr checks <pr> --watch`; when it reports no checks, the run has not registered yet, so run it again. CI is done when it lists three finished checks: `build-and-unit`, `integration` and `holdout`.
+**Wait for CI.** CI runs on the PR, so a push starts it only once the PR exists. Wait for the run of the last pushed commit, never an older one: `gh pr view <pr> --json headRefOid --jq .headRefOid` must print what `git rev-parse HEAD` prints (ask again until it does). Then run `gh pr checks <pr> --watch --interval 60`; when it reports no checks, the run has not registered yet, so run the watch again. CI is done when it lists three finished checks: `build-and-unit`, `integration` and `holdout`.
 
 **Failed IDs.** The holdout job's link in `gh pr checks <pr> --json name,link` ends in `/job/<job ID>`. Read `gh run view --job <job ID> --log-failed` and take from it only `run.sh`'s lines `Ticket #<n>: FAILED` with the example IDs under each (`Spec0002 R4.E3`): they sort the IDs by ticket. Pass nothing else from the log on.
 
@@ -125,7 +125,7 @@ Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticke
 - The body contains `Closes #<n>` for every ticket and every origin issue.
 - The diff of `holdout-tickets.txt` adds exactly one line per ticket, its number, and removes nothing.
 - No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
-- `GLOSSARY.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git diff <that commit> origin/<branch> -- GLOSSARY.md docs/adr` is empty. Without that commit, neither changes at all.
+- `GLOSSARY.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git log --no-merges --format=%H origin/main..origin/<branch> -- GLOSSARY.md docs/adr` prints that commit alone, or nothing when there is none. Merges don't count: the workflow merges `main` into the branch to bring the line up to date.
 
 Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
 
