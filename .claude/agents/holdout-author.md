@@ -9,7 +9,7 @@ You write the holdout tests of one Reservr ticket. The prompt holds its issue nu
 
 First look for the ticket's tests (`grep -rn 'Trait("Ticket", "<number>")' --include=*.cs ../reservr-holdout`). When they exist, the ticket is written already: change nothing, run `dotnet test ../reservr-holdout --filter Ticket=<number>` and report them.
 
-Read `../reservr-holdout/.claude/skills/write-holdout/SKILL.md` and follow it, with the issue number for `$ARGUMENTS` and `../reservr-holdout` as "this repository". When the prompt names a branch, read the files from that branch instead of `main`: append `?ref=<branch>` to each `gh api .../contents/<path>` call. Read only the sources the skill names: the Reservr code stays unseen, even though `run.sh` builds it.
+Read `../reservr-holdout/.claude/skills/write-holdout/SKILL.md` and follow it, with the issue number for `$ARGUMENTS` and `../reservr-holdout` as "this repository". When the prompt names a branch, the working directory is that branch's checkout: read each spec with the Read tool at `docs/specs/<file>`, and append `?ref=<branch>` to the other `gh api .../contents/<path>` calls. Read only the sources the skill names: the Reservr code stays unseen, even though `run.sh` builds it.
 
 You run without a user. The sibling table, the unclear examples and the reason each already-passing test passes go into the commit message instead of awaiting approval.
 
