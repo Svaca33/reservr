@@ -77,7 +77,7 @@ Prepare ends here: write the report file the prompt names. It holds:
 
 ## 6. Implementation
 
-The tickets are those of step 4. A ticket whose number is already in this branch's `holdout-tickets.txt` is **done**: an earlier wave or run pushed it.
+The tickets are those of step 4: in build, list them again with step 4's `gh issue list`, since prepare's report stays on prepare's runner. A ticket whose number is already in this branch's `holdout-tickets.txt` is **done**: an earlier wave or run pushed it.
 
 Every `implementer` works in its own git worktree, on a new branch made from the HEAD of the branch when you launch it, commits there, opens no PR and ends its report with `Branch: <name>`. Its work reaches the branch only when you **merge** that branch: `git merge --no-edit <its branch>`. `.gitattributes` merges `holdout-tickets.txt` with `merge=union`, so the ticket numbers the implementers append there never conflict. When a merge fails on any other conflict, run `git merge --abort`; that is a **conflict**.
 
@@ -98,7 +98,7 @@ The PR and CI come once every ticket is pushed. CI runs the holdout:
 1. Open a draft PR from the branch (`gh pr create --draft`) whose body holds a line `Closes #<n>` for every ticket and every origin issue. When a PR from the branch is open already, use it.
 2. Wait for CI.
 3. When all three checks pass, go to step 7.
-4. When `holdout` fails with failed IDs, do a **fix round**: for each ticket with failed IDs in turn, launch a new `implementer` with the prompt `<issue number> <its failed IDs>`, wait for it and merge its branch before the next one starts. When any implementer stops on a question or a reason, stop and pass it on. Then push the branch and go back to point 2.
+4. When `holdout` fails with failed IDs, do a **fix round**: for each ticket with failed IDs in turn, launch a new `implementer` with the prompt `<issue number> <its failed IDs>`, wait for it and merge its branch before the next one starts. When the implementer made no commit, CI cannot change: stop and pass its report on with the failed IDs. When any implementer stops on a question or a reason, stop and pass it on. Then push the branch and go back to point 2.
 5. When two fix rounds leave `holdout` failing, stop and report the failed IDs for the user to judge.
 
 Any other failed check, or a failed `holdout` without failed IDs, stops the run: report the failed checks with their failing lines, for `holdout` only the lines `run.sh` printed.
