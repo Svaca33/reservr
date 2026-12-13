@@ -165,7 +165,8 @@ jobs:
               run: |
                   changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$BRANCH" --jq '.files[].filename')"
                   forbidden="$(grep -E '^\.(github|claude)/' <<< "$changed" || true)"
-                  merged="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state merged --json number --jq 'map("#" + (.number | tostring)) | join(" ")')"
+                  since="$(date -u -d "@$SHIP_STARTED_AT" +%Y-%m-%dT%H:%M:%SZ)"
+                  merged="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state merged --json number,mergedAt --jq "map(select(.mergedAt >= \"$since\")) | map(\"#\" + (.number | tostring)) | join(\" \")")"
                   status=0
                   if [ -n "$forbidden" ]; then
                     { echo "## Forbidden changes"; echo "The branch changes paths under .github/ or .claude/:"; echo '```'; echo "$forbidden"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -507,7 +508,8 @@ jobs:
               run: |
                   changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$BRANCH" --jq '.files[].filename')"
                   forbidden="$(grep -E '^\.(github|claude)/' <<< "$changed" || true)"
-                  merged="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state merged --json number --jq 'map("#" + (.number | tostring)) | join(" ")')"
+                  since="$(date -u -d "@$SHIP_STARTED_AT" +%Y-%m-%dT%H:%M:%SZ)"
+                  merged="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state merged --json number,mergedAt --jq "map(select(.mergedAt >= \"$since\")) | map(\"#\" + (.number | tostring)) | join(\" \")")"
                   status=0
                   if [ -n "$forbidden" ]; then
                     { echo "## Forbidden changes"; echo "The branch changes paths under .github/ or .claude/:"; echo '```'; echo "$forbidden"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
