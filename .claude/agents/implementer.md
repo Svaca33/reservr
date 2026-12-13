@@ -12,7 +12,7 @@ hooks:
     - matcher: "Read|Write|Edit|NotebookEdit|Glob|Grep|Bash"
       hooks:
         - type: command
-          command: "if grep -qi 'reservr-holdout'; then echo 'Blocked: the holdout stays unseen. Work from the spec.' >&2; exit 2; fi"
+          command: "if grep -qiE 'reservr-holdout|gh run view|gh api .*/(logs|jobs)'; then echo 'Blocked: the holdout stays unseen. Your prompt holds the failed IDs; work from the spec.' >&2; exit 2; fi"
 ---
 
 You implement one Reservr ticket. The prompt holds its issue number and, after a failed holdout run, the failed example IDs or, after a review, the review findings.
