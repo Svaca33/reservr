@@ -29,7 +29,7 @@ Call the Skill tool with "tdd" and follow it for each example the ticket lists, 
 
 **Holdout.** Holdout tests stay unseen so the code fits the spec rather than the tests: never open `../reservr-holdout` or the `reservr-holdout` repository.
 
-**Failed holdout examples.** A holdout run prints only the IDs of the failed examples. Read each one in the spec, find where the code departs from it and fix the code. When two fixes have not turned it green, or you are convinced the code matches the spec, stop and tell the user why, example by example: what the spec says and what the code does.
+**Failed holdout examples.** A holdout run prints only the IDs of the failed examples. These IDs failed in CI on the commit your branch starts from, so your own green test of them shows only that the two tests differ. Each ID ends in a commit that changes the code, or a stop that gives, for that ID, what the spec says and what the code does. Read each one in the spec, find where the code departs from it and fix the code. When two fixes have not turned it green, or you are convinced the code matches the spec, stop and tell the user why, example by example: what the spec says and what the code does.
 
 **Review findings.** Each finding cites a spec line, a rule of `CLAUDE.md` or an ADR, or a smell with its hunk. A reviewer's finding is a lead, so check its citation against the code first. Then fix it, test-first with tdd when the fix changes behaviour, or decline it with the reason: the citation does not hold, the fix would break the spec or another rule, or it needs a file outside the scope. Where you would ask the user, decline instead: every finding ends fixed or declined.
 
