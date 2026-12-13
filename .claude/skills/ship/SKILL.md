@@ -87,7 +87,7 @@ Implement the tickets that are not done in **waves**, one wave after another:
 2. Launch one `implementer` per ticket of the wave with the prompt `<issue number>`, in the foreground (`run_in_background: false`), all in a single message: several Agent calls in one message run concurrently even so. Wait for every report before you do anything else.
 3. Merge the branches of the implementers that did not stop, in the order of their ticket numbers.
 4. Build each ticket whose merge was a conflict again, one at a time in ticket order: launch a new `implementer` with the prompt `<issue number>`, wait for it and merge its branch.
-5. Run the full `dotnet test`. When it fails, stop and report the failed tests.
+5. Run the full test suite as `scripts/test-summary.sh`, in the foreground with the Bash timeout at 600000. When it fails, stop and report the failed tests. Skip it when the wave had one implementer and its merge was a fast-forward: that implementer's report already holds the full run on HEAD.
 6. Push the branch (`git push origin <branch>`).
 7. When any implementer of this wave stopped on a question or a reason, stop and pass every one of them on. Otherwise start the next wave; when every ticket is done, go on below.
 
