@@ -64,6 +64,18 @@ jobs:
                   fetch-depth: 0
                   persist-credentials: false
 
+            - name: Bring the line up to date
+              # The agents read CLAUDE.md, .claude/ and scripts/ from this checkout: a branch made
+              # before a change to them would run the old line. It gets the line of the commit this
+              # workflow runs from.
+              run: |
+                  if ! git diff --quiet "$GITHUB_SHA" HEAD -- CLAUDE.md .claude scripts tests/Reservr.ArchitectureTests; then
+                    if ! git -c user.name="claude[bot]" -c user.email="41898282+claude[bot]@users.noreply.github.com" merge --no-edit "$GITHUB_SHA"; then
+                      echo "::error::Merging $GITHUB_SHA of main into $BRANCH conflicts. Merge origin/main into $BRANCH, push it and run again."
+                      exit 1
+                    fi
+                  fi
+
             - name: Check the spec and the layout
               env:
                   SPEC: ${{ steps.prep.outputs.spec }}
@@ -405,6 +417,16 @@ jobs:
                   ref: ${{ inputs.branch }}
                   fetch-depth: 0
                   persist-credentials: false
+
+            - name: Bring the line up to date
+              # As in prepare. The merge reaches the branch with the agent's first push.
+              run: |
+                  if ! git diff --quiet "$GITHUB_SHA" HEAD -- CLAUDE.md .claude scripts tests/Reservr.ArchitectureTests; then
+                    if ! git -c user.name="claude[bot]" -c user.email="41898282+claude[bot]@users.noreply.github.com" merge --no-edit "$GITHUB_SHA"; then
+                      echo "::error::Merging $GITHUB_SHA of main into $BRANCH conflicts. Merge origin/main into $BRANCH, push it and run again."
+                      exit 1
+                    fi
+                  fi
 
             - name: Check the spec
               env:

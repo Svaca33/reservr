@@ -125,7 +125,7 @@ Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticke
 - The body contains `Closes #<n>` for every ticket and every origin issue.
 - The diff of `holdout-tickets.txt` adds exactly one line per ticket, its number, and removes nothing.
 - No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
-- `GLOSSARY.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git diff <that commit> origin/<branch> -- GLOSSARY.md docs/adr` is empty. Without that commit, neither changes at all.
+- `GLOSSARY.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git log --no-merges --format=%H origin/main..origin/<branch> -- GLOSSARY.md docs/adr` prints that commit alone, or nothing when there is none. Merges don't count: the workflow merges `main` into the branch to bring the line up to date.
 
 Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
 
