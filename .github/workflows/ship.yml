@@ -1,6 +1,9 @@
 # The CI part of /ship (steps 4–9 of .claude/skills/ship/SKILL.md) on a branch the local part
-# has pushed, in two jobs:
+# has pushed, in three jobs:
 # - prepare (steps 4–5): tickets and holdout tests. The only job with ../reservr-holdout.
+# - refresh-holdout: no agent and no checkout. When the holdout check of the open PR's head
+#   failed, it reruns the failed jobs of that CI run once, because the holdout tests may have
+#   changed since (in prepare, or by hand), so build reads a current result.
 # - build (steps 6–9): implementation, CI, review and one checked PR. It never sees the holdout:
 #   the holdout runs only as the holdout check of ci.yml, whose log prints failed example IDs.
 # Started by the local part: gh workflow run ship.yml --ref main -f branch=<branch>
@@ -30,7 +33,8 @@ concurrency:
 
 # GITHUB_TOKEN reads only: Claude works with the Claude GitHub App token (no github_token
 # input), so its pushes to the PR start CI. id-token lets the action exchange OIDC for that
-# token, which is scoped to this repository.
+# token, which is scoped to this repository. Only refresh-holdout gets actions: write, in a job
+# of its own: in build the token would sit in the checkout's .git/config, within the agent's reach.
 permissions:
     contents: read
     pull-requests: read
@@ -375,10 +379,50 @@ jobs:
                   echo "::error::Retro: could not push $file to reservr-holdout"
                   exit 1
 
-    build:
+    refresh-holdout:
         needs: prepare
-        # A fix run skips prepare; a skipped need skips build unless the condition names it.
+        # As build: a fix run skips prepare, and this job runs then too.
         if: ${{ !cancelled() && (needs.prepare.result == 'success' || (inputs.fix != '' && needs.prepare.result == 'skipped')) }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
+        permissions:
+            actions: write
+            pull-requests: read
+        env:
+            BRANCH: ${{ inputs.branch }}
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+        steps:
+            - name: Rerun a failed holdout check of the open PR
+              # Build reads the result itself, so a holdout that fails again does not fail this job.
+              run: |
+                  sha="$(gh pr list --head "$BRANCH" --state open --json headRefOid --jq '.[0].headRefOid // empty')"
+                  if [ -z "$sha" ]; then
+                    echo "No open PR from $BRANCH."
+                    exit 0
+                  fi
+                  run="$(gh run list --workflow ci.yml --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+                  if [ -z "$run" ]; then
+                    echo "No CI run on $sha."
+                    exit 0
+                  fi
+                  failed="$(gh run view "$run" --json jobs --jq '[.jobs[] | select(.name == "holdout" and .conclusion == "failure")] | length')"
+                  if [ "$failed" = 0 ]; then
+                    echo "The holdout check of CI run $run did not fail."
+                    exit 0
+                  fi
+                  gh run rerun "$run" --failed
+                  # The rerun is queued asynchronously; watching a run still marked completed returns at once.
+                  for attempt in $(seq 30); do
+                    [ "$(gh run view "$run" --json status --jq .status)" != completed ] && break
+                    sleep 2
+                  done
+                  gh run watch "$run" --interval 30
+
+    build:
+        needs: [prepare, refresh-holdout]
+        # A fix run skips prepare; a skipped need skips build unless the condition names it.
+        if: ${{ !cancelled() && (needs.prepare.result == 'success' || (inputs.fix != '' && needs.prepare.result == 'skipped')) && (needs.refresh-holdout.result == 'success' || needs.refresh-holdout.result == 'skipped') }}
         runs-on: ubuntu-latest
         timeout-minutes: 300
         env:
