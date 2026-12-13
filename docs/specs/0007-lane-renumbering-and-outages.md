@@ -1,3 +1,5 @@
+Origin: #52
+
 # Spec 0007: Lane renumbering and lane outages
 
 ## Problem
@@ -8,7 +10,7 @@ A staff member cannot change a lane's number once the lane exists, for example a
 
 The staff member changes a lane's number under the same rules as when the lane was created. Reservations refer to the lane by its id, so they show the new number straight away.
 
-To take a lane out of service, the staff member enters a lane outage: a time range on that lane, on the half-hour grid, of any length, in the past or the future. Reservr refuses a lane outage that overlaps a lane booking of a reservation that is not cancelled, or another lane outage of the same lane, so a lane is never booked and out of service at the same time. In the scheduler the staff member can later move the start, the end or the whole lane outage, under the same rules, and can remove it at any time. Reservr refuses a reservation whose lane booking overlaps a lane outage of its lane, and tells the staff member which lane outages stand in the way.
+To take a lane out of service, the staff member enters a lane outage: a time range on that lane, on the half-hour grid, of any length, in the past or the future. Reservr refuses a lane outage that overlaps a lane booking of a reservation that is not cancelled, or another lane outage of the same lane, so a lane is never booked and out of service at the same time. In the scheduler the staff member can later move the start, the end or the whole lane outage, under the same rules, and can remove it at any time, also when a colleague removes or moves the same lane outage at the same moment. Reservr refuses a reservation whose lane booking overlaps a lane outage of its lane, and tells the staff member which lane outages stand in the way.
 
 The day schedule shows every lane outage of the day next to the reservations, and its stream sends a new snapshot when a lane is renumbered or a lane outage is entered, changed or removed, so the scheduler never shows a stale number or a stale outage.
 
@@ -123,7 +125,7 @@ Unless an example says otherwise:
 | R7.E9 | Lane 3 has lane outage X 10:00–12:00 | Send in parallel one change of X to 18:00–20:00 and 9 requests booking lane 3 18:00–20:00 | Either the change returns 200 and all 9 bookings return 409, or exactly one booking returns 201 and the change and the other 8 return 409. The day schedule of 2026-12-12 then never shows both a lane outage and a reservation on lane 3 18:00–20:00 | A concurrent change and reservation are both stored on the same lane and time. |
 | R7.E10 | Now is 2026-12-05 17:30 Europe/Prague; lane 1 has lane outage X 2026-12-05 17:30–22:00, which has started | Change X's `start` to 2026-12-05 15:00 | 200 | A lane outage that has started cannot be changed. |
 
-### R8 - A lane outage can be removed at any time, its time range is free at once, and removing it again succeeds.
+### R8 - A lane outage can be removed at any time, its time range is free at once, and removing it again succeeds; neither a removal nor a change of the same lane outage fails when they arrive at the same moment.
 
 | ID | Situation | Action | Expected outcome | Guards |
 |---|---|---|---|---|
@@ -133,6 +135,8 @@ Unless an example says otherwise:
 | R8.E4 | Lane 2 has lane outage X 10:00–14:00; lane 1 exists | Send `DELETE /lanes/{lane 1's id}/outages/{X}` | 204. Afterwards, booking lane 2 10:00–14:00 returns 409 | A lane outage is removed through another lane's route. |
 | R8.E5 | No lane has id `00000000-0000-7000-8000-000000000001` | Send `DELETE /lanes/00000000-0000-7000-8000-000000000001/outages/00000000-0000-7000-8000-000000000002`; separately, `DELETE /lanes/abc/outages/abc` | Each: 404 | An unknown lane returns 204 or 500. |
 | R8.E6 | Lane 1 has lane outage X 2026-12-01 10:00–14:00, in the past | Remove X | 204. The day schedule of 2026-12-01 then does not contain X | A past lane outage cannot be removed. |
+| R8.E7 | Lane 1 has lane outage X 10:00–14:00 | Send 10 removals of X in parallel | All 10 return 204. Afterwards, booking lane 1 10:00–14:00 returns 201 | Removals of the same lane outage at the same moment return 500. |
+| R8.E8 | Lane 1 has lane outage X 10:00–12:00 | Send in parallel one removal of X and 9 changes of X to `start` 14:00 and `end` 16:00 | The removal returns 204, and each change returns 200 or 404. Afterwards, booking lane 1 10:00–12:00 returns 201 and booking lane 1 14:00–16:00 returns 201. The day schedule of 2026-12-12 then does not contain X | A change at the same moment as a removal returns 500, or brings the removed lane outage back. |
 
 ### R9 - The day schedule contains every lane outage that overlaps its calendar day [00:00, 24:00) Europe/Prague, whole and not cut at the day's edges; a lane outage that only touches a day is not in it.
 
@@ -241,7 +245,7 @@ Inputs:
 | Invalid input, including null and an unknown field | `400 Bad Request`, validation problem details. `errors` is keyed `start`, `end` or by the unknown field's name and has exactly the keys of all errors. Nothing changes. |
 | Malformed request | `400 Bad Request`; the shape of the error is not part of the contract. Nothing changes. |
 | Overlap (R7.E4, R7.E5, R7.E9) | `409 Conflict`, the same body as for entering a lane outage; the lane outage's own former time range never appears in it. Nothing changes. |
-| Unknown lane or lane outage, a lane outage of another lane, or an id that is not a GUID (R7.E8) | `404 Not Found` |
+| Unknown lane or lane outage, including a lane outage removed at the same moment (R8.E8), a lane outage of another lane, or an id that is not a GUID (R7.E8) | `404 Not Found` |
 
 ### Remove lane outage
 
@@ -254,7 +258,7 @@ Inputs:
 
 | Outcome | Response |
 |---|---|
-| Removed, already removed, or any lane outage id not on this lane (R8.E1–R8.E4, R8.E6) | `204 No Content`. A lane outage of this lane with that id no longer exists and its time range is free; a lane outage of another lane is untouched. |
+| Removed, already removed, also at the same moment, or any lane outage id not on this lane (R8.E1–R8.E4, R8.E6–R8.E8) | `204 No Content`. A lane outage of this lane with that id no longer exists and its time range is free; a lane outage of another lane is untouched. |
 | Unknown lane, or an id that is not a GUID (R8.E5) | `404 Not Found` |
 
 ### Create reservation (from spec 0001, changed)
@@ -300,6 +304,8 @@ Now comes from the time provider of spec 0001. A test fixes it with `Clock:Fixed
 - A lane outage belongs to its lane and cannot be moved to another lane. - Out of scope; it can be removed and entered on the other lane.
 - A lane outage can be removed at any time, including one that has started or ended, and it is deleted, not kept. - History is out of scope, and a removed lane outage must free its time at once.
 - Removing a lane outage again, or removing an id that is not a lane outage of that lane, returns `204`; a lane outage of another lane is untouched. - A double click or a colleague removing it at the same moment must not fail, and a deleted lane outage cannot be told from one that never existed.
+- Removing and changing a lane outage never fail when they arrive at the same moment as a removal of the same lane outage: they behave as if one came after the other, across API instances; the mechanism is left to the implementation. - A double click or a colleague removing or moving the same lane outage must not get an error (#52).
+- Changed (#52): the remove-lane-outage slice, and the change-lane-outage slice where needed, so that neither fails on a lane outage removed at the same moment. - The two slices that race; nothing else changes.
 - Lane outages are a sub-resource of the lane: `POST /lanes/{laneId}/outages`, `PATCH` and `DELETE /lanes/{laneId}/outages/{id}`. - A lane outage always belongs to one lane, and the route names it.
 - Renumbering is `PATCH /lanes/{id}` with JSON Merge Patch semantics, the only field being `number`. - ADR 0007 wants a narrow sub-resource; the lane holds only its own fields (lane outages have their own route), so `PATCH /lanes/{id}` changes only what it names.
 - Renumbering follows the lane number rules of spec 0002: 1–999, a whole-number literal, unique even under concurrent requests, `409` with the `laneId` of the lane that has the number. - One set of rules for a lane number, however it is set.
@@ -325,6 +331,7 @@ Now comes from the time provider of spec 0001. A test fixes it with `Clock:Fixed
 - Bulk operations: several lanes or lane outages in one request.
 - Swapping the numbers of two lanes in one step.
 - Moving a lane outage to another lane.
+- Concurrency gaps in slices other than removing and changing a lane outage (#52).
 - `GET /lanes/{id}` and reading one lane outage.
 - Lane outages or a lane's state in `GET /lanes`, and making `GET /lanes` live.
 - UI.

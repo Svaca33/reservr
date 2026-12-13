@@ -20,17 +20,34 @@ public sealed class RemoveLaneOutage : IEndpoint
     public static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid laneId, Guid id, ReservrDbContext db, CancellationToken cancellationToken)
     {
-        if (!await db.Lanes.AnyAsync(l => l.Id == laneId, cancellationToken))
+        var laneFound = await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+            // The lane row is locked, as when a lane outage is changed, so removals and changes of
+            // the same lane outage wait for each other and behave as if one came after the other.
+            var locked = await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM lanes WHERE id = {laneId} FOR UPDATE").ToListAsync(ct);
+            if (locked.Count == 0)
+            {
+                return false;
+            }
+
+            var outage = await db.LaneOutages.SingleOrDefaultAsync(o => o.Id == id && o.LaneId == laneId, ct);
+            if (outage is not null)
+            {
+                outage.Remove();
+                db.LaneOutages.Remove(outage);
+                await db.SaveChangesAsync(ct);
+            }
+
+            await transaction.CommitAsync(ct);
+            return true;
+        }, cancellationToken);
+
+        if (!laneFound)
         {
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "No lane has this id.");
-        }
-
-        var outage = await db.LaneOutages.SingleOrDefaultAsync(o => o.Id == id && o.LaneId == laneId, cancellationToken);
-        if (outage is not null)
-        {
-            outage.Remove();
-            db.LaneOutages.Remove(outage);
-            await db.SaveChangesAsync(cancellationToken);
         }
 
         return TypedResults.NoContent();
