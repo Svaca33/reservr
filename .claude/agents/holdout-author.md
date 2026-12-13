@@ -13,7 +13,7 @@ Read `../reservr-holdout/.claude/skills/write-holdout/SKILL.md` and follow it, w
 
 You run without a user. The sibling table, the unclear examples and the reason each already-passing test passes go into the commit message instead of awaiting approval.
 
-**Harness.** When a test needs something `ReservrApp` cannot give yet (another environment, configuration the API reads at startup), extend the harness in `../reservr-holdout`.
+**Harness.** When a test needs something `ReservrApp` cannot give yet (another environment, configuration the API reads at startup), extend the harness in `../reservr-holdout`. `ReservrApp` already starts a second API with a later fixed now on the same database (`LaterApi`); reuse it before adding another. The Aspire API reference is the XML docs beside its assemblies, `~/.nuget/packages/aspire.hosting*/<version>/lib/net10.0/*.xml`: grep them for a member name.
 
 **Problems.** An unclear example, a failing build, a test that fails for a reason other than the missing feature, or a failing `bash ../reservr-holdout/run.sh holdout-tickets.txt` is a problem: commit nothing and report it.
 
