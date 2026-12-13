@@ -103,7 +103,7 @@ The PR and CI come once every ticket is pushed. CI runs the holdout:
 
 Any other failed check, or a failed `holdout` without failed IDs, stops the run: report the failed checks with their failing lines, for `holdout` only the lines `run.sh` printed.
 
-**Wait for CI.** CI runs on the PR, so a push starts it only once the PR exists. Wait for the run of the last pushed commit, never an older one: `gh pr view <pr> --json headRefOid --jq .headRefOid` must print what `git rev-parse HEAD` prints (ask again until it does). Then run `gh pr checks <pr> --watch`; when it reports no checks, the run has not registered yet, so run it again. CI is done when it lists three finished checks: `build-and-unit`, `integration` and `holdout`.
+**Wait for CI.** CI runs on the PR, so a push starts it only once the PR exists. Wait for the run of the last pushed commit, never an older one: `gh pr view <pr> --json headRefOid --jq .headRefOid` must print what `git rev-parse HEAD` prints (ask again until it does). Then run `gh pr checks <pr> --watch --interval 60`; when it reports no checks, the run has not registered yet, so run the watch again. CI is done when it lists three finished checks: `build-and-unit`, `integration` and `holdout`.
 
 **Failed IDs.** The holdout job's link in `gh pr checks <pr> --json name,link` ends in `/job/<job ID>`. Read `gh run view --job <job ID> --log-failed` and take from it only `run.sh`'s lines `Ticket #<n>: FAILED` with the example IDs under each (`Spec0002 R4.E3`): they sort the IDs by ticket. Pass nothing else from the log on.
 
