@@ -23,4 +23,4 @@ SOFTWARE.
 ---
 Adapted from the to-spec skill in https://github.com/mattpocock/skills (commit bbadaa631c37af594e5a05c9cefacd9956136b18):
 - https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/engineering/to-spec/SKILL.md
-Changes: writes the spec to docs/specs instead of an issue tracker; new section layout with rules, example tables, decisions with reasons and open questions.
+Changes: writes the spec to docs/specs instead of an issue tracker; new section layout with rules, example tables, decisions with reasons and open questions; an Origin line names the issue grill-me started from.

@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Retro of one /ship branch, locally across its grilling session and every CI run, or in CI for one job. Proposes changes to the line, changes nothing.
+description: Retro of one /ship branch, in CI for one job, or locally across its grilling session, every CI run and the PR's open review suggestions, then carries out the user's decision on each item (now, later or never).
 argument-hint: "<branch>"
 disable-model-invocation: true
 ---
@@ -14,12 +14,12 @@ You are holding a **retrospective** on a /ship run. You suggest improvements to 
 - `scripts/`, `tests/Reservr.ArchitectureTests`, the ADRs in `docs/adr/` and the smell baseline `.claude/skills/code-review/SMELLS.md`;
 - in `../reservr-holdout`: `run.sh` and its `.claude/`.
 
-You propose changes to the line, never to the application code, and you only propose: nothing changes until the user picks a finding.
+You propose changes to the line, never to the application code. Locally you also bring in the open items of the application (the judgement calls of the branch's PR and the spec problems of prepare), propose a decision on every item, and carry out the decisions the user gives (step 5).
 
 You run in one of two modes:
 
 - **In CI**, the prompt names the job (prepare or build), the **line root** (where the line's files are), the digest, the findings file, and the ship report or stop file. Do steps 1–3 for that digest, then step 4 in CI.
-- **Locally**, the argument is the branch of one /ship run (`ship-<spec file name>`); without one, ask for it. The line root is the repo root. Do steps 1–3 for the local sessions of the branch, then step 4 locally. You change no file: keep downloads in a new temporary directory outside both repos (`mktemp -d`).
+- **Locally**, the argument is the branch of one /ship run (`ship-<spec file name>`); without one, ask for it. The line root is the repo root. Do steps 1–3 for the local sessions of the branch, then step 4 locally, then step 5. Until the user answers, you change nothing: keep downloads in a new temporary directory outside both repos (`mktemp -d`).
 
 ## 1. Style guide
 
@@ -34,6 +34,8 @@ The **digest** is the record you work from: one section per agent, labelled `A<n
 
 Read `.claude/skills/ship/SKILL.md` under the line root to tell each agent's /ship step: it names which step launches which subagent and runs which command. Before you propose a change to a line file, read that file.
 
+Read every file in `.out-of-scope/` under the line root, when the folder exists: each records one **rejected concept**, why the user rejected it, and where it came from.
+
 ## 3. Candidates
 
 Look for candidates in these categories:
@@ -47,6 +49,8 @@ Look for candidates in these categories:
 - **Information access**: could the agent reach more information: a read permission, a log written to a file, a command allowed in `ship.yml`'s settings? The holdout stays out of reach of the build job and of every implementer and reviewer. _Use when_ a crucial piece of information was unavailable: a denied permission, a stop for missing information, an agent guessing.
 
 **Evidence.** Every candidate points at a specific place in the digest: an agent label and call numbers (`A3 implementer #14–#19`), with the numbers, tools and paths that show the problem. Quote nothing from the transcripts, not even the final reports: describe them. Drop a candidate you cannot tie to calls; general advice is not a finding. A run with no findings is a good outcome: report none rather than invent one.
+
+**Rejected concepts.** Drop a candidate whose concept a file in `.out-of-scope/` rejects. Match by concept, not by wording: a proposal to "cache the spec in the implementer's prompt" matches `inline-spec-in-prompt.md`.
 
 **Severity**:
 
@@ -85,11 +89,64 @@ Gather the findings of the branch's CI runs:
 2. Build: for each run, `gh run download <databaseId> --name retro-build --dir <tmp>/<databaseId>`, and read its `findings.md`. A run without the artifact stopped before build, ran before the retro existed, or is past its retention; note which.
 3. Prepare: `git -C ../reservr-holdout pull --ff-only`, then read every file in `../reservr-holdout/retro/<branch>/` (`<run id>-prepare.md`).
 
-Then present one list to the user, ordered by severity, high first, in the finding format of step 3 with one more line, `- Source:` (the local session's id, or `<job>, run <id>` with the run's URL). Merge findings across runs and jobs that propose the same change for the same cause into one, listing every source.
+Then gather the open items of the application:
 
-After the list, under **Connections**, name the findings that share a cause across jobs or with the local session: a gap settled in the grilling that stopped prepare, a denial that recurs in both jobs, a ticket from prepare that the implementer could not build. Name only connections the evidence shows, or "None".
+4. Spec problems: for each run, `gh run download <databaseId> --name prepare-report --dir <tmp>/<databaseId>-prepare`, and read its `report.md`. Each spec problem it lists as later is an item. A fix run, and a run from before the artifact existed, has none.
+5. Judgement calls: the PR of the branch is `gh pr list --head <branch> --state all --limit 1 --json number,state,url,body`. Each judgement call under `## Review suggestions` in its body is an item, named by its axis and number (`Standards 1`). Those under `## Fixed on request` are done.
 
-End by naming the runs with no findings and those whose findings were missing. Change nothing: the user picks the findings to act on.
+Drop every item whose concept a file in `.out-of-scope/` rejects, as in step 3, and merge the findings across runs and jobs that propose the same change for the same cause into one, listing every source.
+
+Then present one numbered list to the user: the findings by severity, high first, then the judgement calls in the PR's order, then the spec problems. Every item ends with two lines:
+
+- `- Kind: line` when acting on it changes the line, `- Kind: application` when it changes the application code or a spec. A finding is line; a judgement call or a spec problem is application unless what it asks for is a change to the line.
+- `- Decision: now | later | never — <one sentence why>`, your proposal. **Now** on an application item is a fix run of the open PR, so only a judgement call of an open PR can take it.
+
+A finding keeps the format of step 3 with one more line before those two, `- Source:` (the local session's id, or `<job>, run <id>` with the run's URL). An application item is:
+
+```
+### <n>. <title>
+- Source: PR #<number>, <axis and number> | prepare report, run <id>; with its URL
+- Text: <the judgement call or spec problem, verbatim>
+```
+
+After the list, under **Connections**, name the items that share a cause across jobs or with the local session: a gap settled in the grilling that stopped prepare, a denial that recurs in both jobs, a ticket from prepare that the implementer could not build, a judgement call that a missing check let through. Name only connections the evidence shows, or "None".
+
+Name the runs with no findings and those whose findings were missing. End by asking the user to decide every item: "yes" accepts every proposed decision. Wait for the answers.
+
+## 5. Carry out the decisions
+
+Carry out every decision the user gave, in this order. An item the user left undecided stays as it is. Run one command per Bash call.
+
+**Labels.** Before the first issue in a repository, list its labels (`gh label list --repo <owner>/<repo> --json name --jq ".[].name"`) and create each one this step needs that is missing: `gh label create needs-grilling --repo <owner>/<repo> --description "Needs a grilling session before a spec"` and `gh label create factory --repo <owner>/<repo> --description "Change to the line of /ship"`.
+
+**Later.** One issue per item. A finding of a prepare job goes to `reservr-holdout`, since its evidence stays private; every other item goes to `reservr`. Label an application item `needs-grilling` and a line item `factory`. The title is the item's title; the body is the item as the list shows it, verbatim, without its Kind and Decision lines, so its source stays with it. Write the body to a file in the temporary directory and run `gh issue create --repo <owner>/<repo> --title "<title>" --label <label> --body-file <file>`.
+
+**Now (line) and never.** These go into one PR of `reservr`:
+
+1. `git status --porcelain` is empty; otherwise stop and tell the user. Note the current branch, run `git fetch origin`, then `git switch -c retro-<branch> origin/main`.
+2. Each finding decided now: make the change its Proposal names, following the style guide of step 1, and commit it on its own. A change to a file in `../reservr-holdout` goes into a PR of that repository instead, from a branch `retro-<branch>` off its `origin/main`.
+3. Each item decided never: write `.out-of-scope/<concept>.md`, named by the rejected concept in kebab-case, not by the item. When the file exists, add the item's source to it. The file says what was rejected, why, and where it came from, and holds no evidence from the transcripts (no agent labels, call numbers, commands or test IDs):
+
+   ```
+   # <Concept>
+
+   <What was rejected, in one or two sentences.>
+
+   ## Why
+
+   <The reason: the user's, or the proposed one the user accepted.>
+
+   ## Sources
+
+   - <the item's source, with its URL>
+   ```
+
+   Commit the `.out-of-scope/` files together.
+4. `git push -u origin retro-<branch>`, then `gh pr create` with a body that lists each item by number, title, decision and source, without evidence. The user merges it. Switch back to the branch you noted.
+
+**Now (application).** When the PR of the branch is open, start one fix run for every judgement call decided now: `gh workflow run ship.yml --ref main -f branch=<branch> -f fix="<axis and number>, <axis and number>"` (`fix="Standards 1, Spec 2"`). Take its URL from `gh run list --workflow ship.yml --event workflow_dispatch --limit 1 --json url --jq ".[0].url"`. The run fixes them on the PR and moves them under `## Fixed on request`.
+
+Finish with the issues and their links, the PR links, the fix run's URL, and the items left undecided.
 
 ## Reference
 
@@ -104,3 +161,4 @@ Every ticket goes through two stages: implementation and review. The `implemente
 - Skills hold steps and reference reached by a pointer; follow `writing-for-agents`.
 - `ship.yml` holds what only CI can enforce: the settings and deny rules, the turn limits, the check steps around each agent.
 - Docs and ADRs are reference, pointed to by other files. Look for an existing one before proposing a new one.
+- `.out-of-scope/` holds one file per rejected concept, written only by step 5. The retro and the reviewers skip what it rejects.

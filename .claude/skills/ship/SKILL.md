@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Take one spec to a single checked PR that implements all its tickets. The argument is the spec's path. Without one, you run in the session that has just finished grill-me, and write the spec from it.
 
-Ship runs in two parts. The **local part** (steps 1–3) runs here, with the user: it settles the spec and hands the branch over. The **CI part** (steps 4–9) runs without a user in `.github/workflows/ship.yml`, in two jobs: **prepare** (steps 4–5), then **build** (steps 6–9). You are in the CI part when your prompt names a stop file; the prompt also names your job.
+Ship runs in two parts. The **local part** (steps 1–3) runs here, with the user: it settles the spec and hands the branch over. The **CI part** (steps 4–9) runs without a user in `.github/workflows/ship.yml`, in two jobs: **prepare** (steps 4–5), then **build** (steps 6–9). You are in the CI part when your prompt names a stop file; the prompt also names your job. A **fix run** skips prepare and runs only the section Fix in build: its prompt names the judgement calls to fix.
 
 The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names. `../reservr-holdout` exists only in prepare. Build meets the holdout only as the `holdout` check of CI, and takes nothing from it but the IDs of failed examples.
 
@@ -50,6 +50,8 @@ Commit these changes in their own commit, apart from the spec. When there are no
 
 Then push the branch (`git push -u origin <branch>`): holdout-author reads the spec from it.
 
+The spec's **origin issues** are those on its line `Origin: #<n>`, written when grill-me started from an issue. Take the label off each: `gh issue edit <n> --remove-label needs-grilling`.
+
 ## 3. Hand over to CI
 
 Run `gh workflow run ship.yml --ref main -f branch=<branch>`. It prints the URL of the run it created; when it prints none, take it from `gh run list --workflow ship.yml --event workflow_dispatch --limit 1 --json url --jq ".[0].url"`.
@@ -58,7 +60,7 @@ Tell the user the run's URL and that the run's summary will hold either the step
 
 ## 4. Tickets
 
-The **tickets** are the open issues whose body names the spec's path (`gh issue list --state open --limit 1000 --json number,title,body`). When there are none, read `.claude/skills/to-tickets/SKILL.md` and follow it for the spec, publishing as soon as the draft is done instead of waiting for approval. The spec differs from `origin/main` by design. When to-tickets finds a spec blocker, stop and pass it on with the tickets it affects.
+The **tickets** are the open issues whose body names the spec's path (`gh issue list --state open --limit 1000 --json number,title,body,labels`), except the spec's origin issues and the issues labelled `needs-grilling` or `factory`: those quote a finding, and its citation may name the spec. When there are none, read `.claude/skills/to-tickets/SKILL.md` and follow it for the spec, publishing as soon as the draft is done instead of waiting for approval. The spec differs from `origin/main` by design. When to-tickets finds a spec blocker, stop and pass it on with the tickets it affects.
 
 When a ticket is blocked by an open issue outside the tickets, stop and tell the user which.
 
@@ -93,7 +95,7 @@ Keep for step 9 each wave with its tickets, and the number of conflicts with the
 
 The PR and CI come once every ticket is pushed. CI runs the holdout:
 
-1. Open a draft PR from the branch (`gh pr create --draft`) whose body holds a line `Closes #<n>` for every ticket. When a PR from the branch is open already, use it.
+1. Open a draft PR from the branch (`gh pr create --draft`) whose body holds a line `Closes #<n>` for every ticket and every origin issue. When a PR from the branch is open already, use it.
 2. Wait for CI.
 3. When all three checks pass, go to step 7.
 4. When `holdout` fails with failed IDs, do a **fix round**: for each ticket with failed IDs in turn, launch a new `implementer` with the prompt `<issue number> <its failed IDs>`, wait for it and merge its branch before the next one starts. When any implementer stops on a question or a reason, stop and pass it on. Then push the branch and go back to point 2.
@@ -117,10 +119,10 @@ The review runs once, over code that passed the holdout: CI alone checks the fix
 
 ## 8. Check the PR
 
-Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticket, and the judgement calls of step 7 as suggestions under `## Review suggestions`, verbatim with their citations, or "None". Mark it ready with `gh pr ready <pr>`. Then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
+Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticket and every origin issue, and the judgement calls of step 7 as suggestions under `## Review suggestions`, each prefixed by its axis and number (`Standards 1`) and verbatim with its citation, or "None". Mark it ready with `gh pr ready <pr>`. Then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
 
 - `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing, and the PR's `headRefOid` is the last pushed commit.
-- The body contains `Closes #<n>` for every ticket.
+- The body contains `Closes #<n>` for every ticket and every origin issue.
 - The diff of `holdout-tickets.txt` adds exactly one line per ticket, its number, and removes nothing.
 - No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
 - `GLOSSARY.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git diff <that commit> origin/<branch> -- GLOSSARY.md docs/adr` is empty. Without that commit, neither changes at all.
@@ -142,3 +144,13 @@ Write the report to the report file the prompt names; the workflow puts it into 
 - anything else that failed along the way
 
 The user merges the PR.
+
+## Fix
+
+A fix run fixes judgement calls the user picked from the PR after an earlier run (`/retro` starts it). The prompt names them by axis and number (`Standards 1, Spec 2`); these are the **picked calls**.
+
+1. The PR is the open PR from the branch: `gh pr list --head <branch> --state open --json number,body`. When there is none, stop. Find each picked call under `## Review suggestions` in its body, by its prefix or, in a body without prefixes, by its axis and its number there. When one is missing, stop and name it.
+2. The tickets are the issues of the body's `Closes #<n>` lines, except the spec's origin issues.
+3. Launch one `implementer` with the prompt `<highest ticket number>`, then a line `Review findings:`, then every picked call verbatim, prefixed by its axis and number. Continue as step 7 does with its implementer: the stop, the merge, the push, CI and a failed check.
+4. Edit the PR's body: move each picked call the implementer fixed from `## Review suggestions` to `## Fixed on request`, a heading right after it, and leave each declined one where it is. When `## Review suggestions` is left empty, write "None" under it. Then check every point of step 8 and list the changed or deleted tests as it does.
+5. Write the report file: the PR link, each picked call fixed or declined with its reason, each point of step 8 (passed, or failed and why), the changed or deleted tests, and anything else that failed along the way.
