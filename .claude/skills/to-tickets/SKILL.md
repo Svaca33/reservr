@@ -17,7 +17,7 @@ The spec is the **single source of truth** for behaviour. A ticket points into i
 
 ### 1. Gather context
 
-- Read every given spec in full, `GLOSSARY.md`, and every ADR in `docs/adr/`. Tickets speak in the glossary's terms and follow every ADR in force (neither deprecated nor superseded).
+- Read every given spec in full with the Read tool (through Bash a spec spills to a file), `GLOSSARY.md`, and every ADR in `docs/adr/`. Tickets speak in the glossary's terms and follow every ADR in force (neither deprecated nor superseded).
 - Run `git fetch`, then compare each spec with its version on `origin/main`. An agent working a ticket reads the spec from there, so tell the user about any difference in step 4.
 - Read the issues already published: `gh issue list --state all --limit 1000 --json number,title,state,stateReason,body`. An issue that owns examples of a given spec keeps them, and an open one can block new tickets. An issue closed as not planned owns nothing.
 
