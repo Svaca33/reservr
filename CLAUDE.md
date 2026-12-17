@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Reservr is a booking system for sports venues, starting with bowling. It is currently a walking skeleton (.NET 10, Aspire 17, PostgreSQL, Minimal API); the brief and the reasons behind each decision are in [docs/skeleton.md](docs/skeleton.md).
+Reservr is a back-office booking system for the staff of a sports venue (lanes, reservations, outages, day schedule), built by the agents of the line in `.claude/` and `.github/workflows/`. Its stack is .NET 10, Aspire 17, PostgreSQL and Minimal API; the reasons behind the original skeleton's decisions are in [docs/skeleton.md](docs/skeleton.md).
 
 ## Product
 

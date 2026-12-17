@@ -55,12 +55,10 @@ runs them and reports only the IDs of the failed examples.
 
 ## Factory metrics
 
-Nine features and spec revisions have shipped so far, from the first local
-runs (PR #14) to the latest CI run (PR #57). Since spec 0004 every one has run
-in CI, taking 30 to 151 job minutes and an estimated $1.20 to $14.37 of model
-use. Seven of the eight with a recorded holdout result passed it on the first
-run; the eighth failed on a defect in a holdout test. Each
-`/retro` adds a row; the table and the definitions of its columns are in
+For each feature, the factory metrics record the human interventions and
+decisions it took, its job minutes and estimated cost, whether the holdout
+tests passed on the first run, the review's findings and the open backlog.
+Every `/retro` adds a row to
 [docs/factory-metrics.md](docs/factory-metrics.md).
 
 ## Prerequisites
