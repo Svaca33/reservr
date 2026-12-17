@@ -119,7 +119,7 @@ The review runs once, over code that passed the holdout: CI alone checks the fix
 
 ## 8. Check the PR
 
-Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticket and every origin issue, and the judgement calls of step 7 as suggestions under `## Review suggestions`, each prefixed by its axis and number (`Standards 1`) and verbatim with its citation, or "None". Mark it ready with `gh pr ready <pr>`. Then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
+Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticket and every origin issue; the violations of step 7 under `## Fixed in review`, one item each, prefixed by its axis and number and saying whether the implementer fixed it or declined it with its reason, or "None"; and after it the judgement calls of step 7 as suggestions under `## Review suggestions`, each prefixed by its axis and number (`Standards 1`) and verbatim with its citation, or "None". `/retro` counts the items under both headings. Mark it ready with `gh pr ready <pr>`. Then `git fetch origin` and diff with `origin/main...origin/<branch>`. Check every point:
 
 - `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing, and the PR's `headRefOid` is the last pushed commit.
 - The body contains `Closes #<n>` for every ticket and every origin issue.

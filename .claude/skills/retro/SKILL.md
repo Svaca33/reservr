@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Retro of one /ship branch, in CI for one job, or locally across its grilling session, every CI run and the PR's open review suggestions, then carries out the user's decision on each item (now, later or never).
+description: Retro of one /ship branch, in CI for one job, or locally across its grilling session, every CI run and the PR's open review suggestions, then carries out the user's decision on each item (now, later or never) and adds the branch's row to the factory metrics.
 argument-hint: "<branch>"
 disable-model-invocation: true
 ---
@@ -14,7 +14,7 @@ You are holding a **retrospective** on a /ship run. You suggest improvements to 
 - `scripts/`, `tests/Reservr.ArchitectureTests`, the ADRs in `docs/adr/` and the smell baseline `.claude/skills/code-review/SMELLS.md`;
 - in `../reservr-holdout`: `run.sh` and its `.claude/`.
 
-You propose changes to the line, never to the application code. Locally you also bring in the open items of the application (the judgement calls of the branch's PR and the spec problems of prepare), propose a decision on every item, and carry out the decisions the user gives (step 5).
+You propose changes to the line, never to the application code. Locally you also bring in the open items of the application (the judgement calls of the branch's PR and the spec problems of prepare), propose a decision on every item, and carry out the decisions the user gives (step 5). You also write the branch's row of the **factory metrics**, `docs/factory-metrics.md`, whose section Columns defines every value of the row.
 
 You run in one of two modes:
 
@@ -92,7 +92,7 @@ Gather the findings of the branch's CI runs:
 Then gather the open items of the application:
 
 4. Spec problems: for each run, `gh run download <databaseId> --name prepare-report --dir <tmp>/<databaseId>-prepare`, and read its `report.md`. Each spec problem it lists as later is an item. A fix run, and a run from before the artifact existed, has none.
-5. Judgement calls: the PR of the branch is `gh pr list --head <branch> --state all --limit 1 --json number,state,url,body`. Each judgement call under `## Review suggestions` in its body is an item, named by its axis and number (`Standards 1`). Those under `## Fixed on request` are done.
+5. Judgement calls: the PR of the branch is `gh pr list --head <branch> --state all --limit 1 --json number,state,url,body,createdAt`. Each judgement call under `## Review suggestions` in its body is an item, named by its axis and number (`Standards 1`). Those under `## Fixed on request` are done.
 
 Drop every item whose concept a file in `.out-of-scope/` rejects, as in step 3, and merge the findings across runs and jobs that propose the same change for the same cause into one, listing every source.
 
@@ -111,7 +111,20 @@ A finding keeps the format of step 3 with one more line before those two, `- Sou
 
 After the list, under **Connections**, name the items that share a cause across jobs or with the local session: a gap settled in the grilling that stopped prepare, a denial that recurs in both jobs, a ticket from prepare that the implementer could not build, a judgement call that a missing check let through. Name only connections the evidence shows, or "None".
 
-Name the runs with no findings and those whose findings were missing. End by asking the user to decide every item: "yes" accepts every proposed decision. Wait for the answers.
+Name the runs with no findings and those whose findings were missing.
+
+Then, under **Metrics**, show the branch's row of the factory metrics as a table row, with every value gathered as below except Backlog, which step 5 counts. A value you cannot find is "–".
+
+- **The row's runs** are those of point 1, without any run created before an earlier PR of the branch was merged: that run belongs to the earlier PR's row. Runs is their number.
+- **Job minutes**: for each of the row's runs, `gh run view <databaseId> --json jobs --jq '[.jobs[] | select(.conclusion != "skipped") | (.completedAt|fromdateiso8601) - (.startedAt|fromdateiso8601)] | add / 60'`. The sum, rounded to whole minutes.
+- **Cost USD**: for each of the row's runs, `gh run view <databaseId> --log > <tmp>/<databaseId>.log`, then grep that file for `"total_cost_usd": [0-9.]*` and read only the matching lines. The sum of every value, to two decimals.
+- **Holdout first pass**: the first CI run of the PR is the oldest of `gh run list --workflow ci.yml --branch <branch> --event pull_request --limit 200 --json databaseId,createdAt` created at or after the PR's `createdAt`. Its first attempt decides: `gh run view <databaseId> --attempt 1 --json jobs --jq '.jobs[] | select(.name == "holdout") | .conclusion'`, "success" is yes and "failure" is no.
+- **Review**, from the PR's body: the items under `## Fixed in review` ("–" without that heading) / the judgement calls under `## Review suggestions` and `## Fixed on request` together.
+- **Date**, **PR** and **Tickets**, from the PR: the day of its `createdAt`, its number, and its `Closes #<n>` lines without the spec's origin issues (the spec's line `Origin: #<n>`). **Feature**: the title of the spec `docs/specs/<branch without ship->.md` with its number, `(spec <number>)`.
+- **Interventions** and **Decisions**: propose them from the **stops**: each of the row's runs that failed, with its failed job and step (`gh run view <databaseId> --json jobs --jq '.jobs[] | .name as $j | .steps[] | select(.conclusion == "failure") | $j + ": " + .name'`), each high finding that called for the user, and each place in the local digest where the user was asked or acted. List the stops under the row, each with its source and whether it counts as an intervention, a decision or both, so the user can correct the counts.
+- **Note**: a few words on what set the run apart. Of the holdout it names at most "holdout test defect", without details.
+
+End by asking the user to decide every item and to confirm or correct the row: "yes" accepts every proposed decision and the row as shown. Wait for the answers.
 
 ## 5. Carry out the decisions
 
@@ -121,7 +134,7 @@ Carry out every decision the user gave, in this order. An item the user left und
 
 **Later.** One issue per item. A finding of a prepare job goes to `reservr-holdout`, since its evidence stays private; every other item goes to `reservr`. Label an application item `needs-grilling` and a line item `factory`. The title is the item's title; the body is the item as the list shows it, verbatim, without its Kind and Decision lines, so its source stays with it. Write the body to a file in the temporary directory and run `gh issue create --repo <owner>/<repo> --title "<title>" --label <label> --body-file <file>`.
 
-**Now (line) and never.** These go into one PR of `reservr`:
+**Now (line), never and the metrics row.** These go into one PR of `reservr`, which exists even when the row is its only change:
 
 1. `git status --porcelain` is empty; otherwise stop and tell the user. Note the current branch, run `git fetch origin`, then `git switch -c retro-<branch> origin/main`.
 2. Each finding decided now: make the change its Proposal names, following the style guide of step 1, and commit it on its own. A change to a file in `../reservr-holdout` goes into a PR of that repository instead, from a branch `retro-<branch>` off its `origin/main`.
@@ -142,7 +155,8 @@ Carry out every decision the user gave, in this order. An item the user left und
    ```
 
    Commit the `.out-of-scope/` files together.
-4. `git push -u origin retro-<branch>`, then `gh pr create` with a body that lists each item by number, title, decision and source, without evidence. The user merges it. Switch back to the branch you noted.
+4. Count Backlog now, after the issues of later: `gh issue list --repo <owner>/reservr --state open --label needs-grilling --limit 1000 --json number --jq length`, the same with `--label factory`, written `<needs-grilling> / <factory>`. Append the row with the values the user confirmed as the last line of the table in `docs/factory-metrics.md`, and commit it on its own.
+5. `git push -u origin retro-<branch>`, then `gh pr create` with a body that lists each item by number, title, decision and source, without evidence, then the row. The user merges it. Switch back to the branch you noted.
 
 **Now (application).** When the PR of the branch is open, start one fix run for every judgement call decided now: `gh workflow run ship.yml --ref main -f branch=<branch> -f fix="<axis and number>, <axis and number>"` (`fix="Standards 1, Spec 2"`). Take its URL from `gh run list --workflow ship.yml --event workflow_dispatch --limit 1 --json url --jq ".[0].url"`. The run fixes them on the PR and moves them under `## Fixed on request`.
 
