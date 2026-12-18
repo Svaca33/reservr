@@ -44,6 +44,10 @@ _Avoid_: Booking
 The **Customer**'s name, with an optional phone and email, recorded on one **Reservation**.
 _Avoid_: Contact, customer data, customer info
 
+**Reservation note**:
+A short free text that **Staff members** keep on one **Reservation**, typically about the visit; a reservation has at most one.
+_Avoid_: Comment, remark, staff note
+
 **Lane booking**:
 One **Lane** booked for one **Time range** within a **Reservation**.
 _Avoid_: Booking, block, part, lane (for the booking)
