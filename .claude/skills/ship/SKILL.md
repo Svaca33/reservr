@@ -15,7 +15,7 @@ The holdout stays unseen here too: read none of its test values beyond the holdo
 
 Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command. Your working directory stays in `reservr`; where `../reservr-holdout` exists, reach it by path, and run git there as `git -C ../reservr-holdout <command>`.
 
-Launch every subagent (holdout-author, holdout-reviewer, implementer, the reviewers) in the foreground, never in the background: in CI the end of your turn ends the run, and a background subagent dies with it.
+Launch every subagent (holdout-author, holdout-reviewer, implementer, the reviewers) in the foreground, never in the background: in CI the end of your turn ends the run, and a background subagent dies with it. A subagent's report is final: for more work, launch a new subagent.
 
 Never merge a PR, never push to `main` of `reservr`, and never change a path under `.github/` or `.claude/`.
 

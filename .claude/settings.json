@@ -18,6 +18,10 @@
                     {
                         "type": "command",
                         "command": "[ -n \"$GITHUB_ACTIONS\" ] || dotnet build --artifacts-path .stop-hook-build --nologo -v q 1>&2 || exit 2"
+                    },
+                    {
+                        "type": "command",
+                        "command": "[ -n \"$SHIP_DIR\" ] && [ -z \"$RETRO_STARTED_AT\" ] || exit 0; grep -Eq '[{,][[:space:]]*\"agent_id\"[[:space:]]*:' && exit 0; [ -f \"$SHIP_DIR/report.md\" ] || [ -f \"$SHIP_DIR/stop.md\" ] || { echo \"Neither $SHIP_DIR/report.md nor $SHIP_DIR/stop.md exists, so the run would end without its result. Finish the steps of your prompt and write the report file, or write the stop file as the section Stops of .claude/skills/ship/SKILL.md describes.\" 1>&2; exit 2; }"
                     }
                 ]
             }
