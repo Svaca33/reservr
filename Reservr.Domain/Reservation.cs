@@ -242,6 +242,29 @@ public sealed class Reservation : Entity
         Record(new ReservationContactDetailsCorrected(Id));
     }
 
+    /// <summary>
+    /// Replaces the note with the given text, which follows the rules of creating a reservation:
+    /// trimmed, null when empty after trimming, at most <see cref="MaxNoteLength"/> characters. Records an
+    /// event only when the note changes. A cancelled or started reservation can be changed too.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The note is too long; nothing changes.</exception>
+    public void ChangeNote(string? note)
+    {
+        var trimmed = Normalize(note);
+        if (!IsValidNote(trimmed))
+        {
+            throw new ArgumentOutOfRangeException(nameof(note), note, $"A note is at most {MaxNoteLength} characters.");
+        }
+
+        if (trimmed == Note)
+        {
+            return;
+        }
+
+        Note = trimmed;
+        Record(new ReservationNoteChanged(Id));
+    }
+
     /// <summary>Trims surrounding white space; text that is empty after trimming counts as not given (null).</summary>
     public static string? Normalize(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

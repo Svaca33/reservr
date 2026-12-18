@@ -43,6 +43,12 @@ public sealed record ReservationContactDetailsCorrected(Guid ReservationId) : ID
     public Guid EntityId => ReservationId;
 }
 
+/// <summary>The note of a reservation was changed.</summary>
+public sealed record ReservationNoteChanged(Guid ReservationId) : IDomainEvent
+{
+    public Guid EntityId => ReservationId;
+}
+
 /// <summary>A lane outage was entered.</summary>
 public sealed record LaneOutageEntered(Guid LaneOutageId) : IDomainEvent
 {
