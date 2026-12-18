@@ -19,7 +19,7 @@ You propose changes to the line, never to the application code. Locally you also
 You run in one of two modes:
 
 - **In CI**, the prompt names the job (prepare or build), the **line root** (where the line's files are), the digest, the findings file, and the ship report or stop file. Do steps 1–3 for that digest, then step 4 in CI.
-- **Locally**, the argument is the branch of one /ship run (`ship-<spec file name>`); without one, ask for it. The line root is the repo root. Do steps 1–3 for the local sessions of the branch, then step 4 locally, then step 5. Until the user answers, you change nothing: keep downloads in a new temporary directory outside both repos (`mktemp -d`).
+- **Locally**, the argument is the branch of one /ship run (`ship-<spec file name>`, or `ship-issue-<n>` for an issue run); without one, ask for it. The line root is the repo root. Do steps 1–3 for the local sessions of the branch, then step 4 locally, then step 5. Until the user answers, you change nothing: keep downloads in a new temporary directory outside both repos (`mktemp -d`).
 
 ## 1. Style guide
 
@@ -91,7 +91,7 @@ Gather the findings of the branch's CI runs:
 
 Then gather the open items of the application:
 
-4. Spec problems: for each run, `gh run download <databaseId> --name prepare-report --dir <tmp>/<databaseId>-prepare`, and read its `report.md`. Each spec problem it lists as later is an item. A fix run, and a run from before the artifact existed, has none.
+4. Spec problems: for each run, `gh run download <databaseId> --name prepare-report --dir <tmp>/<databaseId>-prepare`, and read its `report.md`. Each spec problem it lists as later is an item. A fix run, an issue run, and a run from before the artifact existed, has none.
 5. Judgement calls: the PR of the branch is `gh pr list --head <branch> --state all --limit 1 --json number,state,url,body,createdAt`. Each judgement call under `## Review suggestions` in its body is an item, named by its axis and number (`Standards 1`). Those under `## Fixed on request` are done.
 
 Drop every item whose concept a file in `.out-of-scope/` rejects, as in step 3, and merge the findings across runs and jobs that propose the same change for the same cause into one, listing every source.
@@ -120,7 +120,7 @@ Then, under **Metrics**, show the branch's row of the factory metrics as a table
 - **Cost USD**: for each of the row's runs, `gh run view <databaseId> --log > <tmp>/<databaseId>.log`, then grep that file for `"total_cost_usd": [0-9.]*` and read only the matching lines. The sum of every value, to two decimals.
 - **Holdout first pass**: the first CI run of the PR is the oldest of `gh run list --workflow ci.yml --branch <branch> --event pull_request --limit 200 --json databaseId,createdAt` created at or after the PR's `createdAt`. Its first attempt decides: `gh run view <databaseId> --attempt 1 --json jobs --jq '.jobs[] | select(.name == "holdout") | .conclusion'`, "success" is yes and "failure" is no.
 - **Review**, from the PR's body: the items under `## Fixed in review` ("–" without that heading) / the judgement calls under `## Review suggestions` and `## Fixed on request` together.
-- **Date**, **PR** and **Tickets**, from the PR: the day of its `createdAt`, its number, and its `Closes #<n>` lines without the spec's origin issues (the spec's line `Origin: #<n>`). **Feature**: the title of the spec `docs/specs/<branch without ship->.md` with its number, `(spec <number>)`.
+- **Date**, **PR** and **Tickets**, from the PR: the day of its `createdAt`, its number, and its `Closes #<n>` lines without the spec's origin issues (the spec's line `Origin: #<n>`). **Feature**: the title of the spec `docs/specs/<branch without ship->.md` with its number, `(spec <number>)`. For a branch `ship-issue-<n>`, which has no spec: the issue's title (`gh issue view <n> --json title --jq .title`) with `(issue #<n>)`.
 - **Interventions** and **Decisions**: propose them from the **stops**: each of the row's runs that failed, with its failed job and step (`gh run view <databaseId> --json jobs --jq '.jobs[] | .name as $j | .steps[] | select(.conclusion == "failure") | $j + ": " + .name'`), each high finding that called for the user, and each place in the local digest where the user was asked or acted. List the stops under the row, each with its source and whether it counts as an intervention, a decision or both, so the user can correct the counts.
 - **Note**: a few words on what set the run apart. Of the holdout it names at most "holdout test defect", without details.
 
