@@ -29,7 +29,7 @@ public sealed class RenumberLane : IEndpoint
         Dictionary<string, JsonElement> fields;
         try
         {
-            fields = await ReadFieldsAsync(request, cancellationToken);
+            fields = await JsonObjectBody.ReadFieldsAsync(request, cancellationToken);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
@@ -84,23 +84,6 @@ public sealed class RenumberLane : IEndpoint
         }
 
         return TypedResults.Ok(new LaneResponse(lane.Id, lane.Number));
-    }
-
-    private static async Task<Dictionary<string, JsonElement>> ReadFieldsAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: cancellationToken);
-        if (document.RootElement.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidOperationException("The body is not a JSON object.");
-        }
-
-        var fields = new Dictionary<string, JsonElement>();
-        foreach (var property in document.RootElement.EnumerateObject())
-        {
-            fields[property.Name] = property.Value.Clone();
-        }
-
-        return fields;
     }
 
     /// <summary>

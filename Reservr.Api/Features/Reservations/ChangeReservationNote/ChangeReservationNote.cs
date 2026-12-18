@@ -28,7 +28,11 @@ public sealed class ChangeReservationNote : IEndpoint
         Dictionary<string, JsonElement> fields;
         try
         {
-            fields = await ReadFieldsAsync(request, cancellationToken);
+            fields = await JsonObjectBody.ReadFieldsAsync(request, cancellationToken);
+            if (fields.TryGetValue("note", out var sent) && sent.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+            {
+                throw new InvalidOperationException("The note is not a string or null.");
+            }
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
@@ -69,28 +73,5 @@ public sealed class ChangeReservationNote : IEndpoint
         reservation.ChangeNote(note);
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(new NoteResponse(reservation.Note));
-    }
-
-    /// <summary>The fields of the JSON object body; <c>note</c> must be a string or null.</summary>
-    private static async Task<Dictionary<string, JsonElement>> ReadFieldsAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: cancellationToken);
-        if (document.RootElement.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidOperationException("The body is not a JSON object.");
-        }
-
-        var fields = new Dictionary<string, JsonElement>();
-        foreach (var property in document.RootElement.EnumerateObject())
-        {
-            if (property.Name == "note" && property.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
-            {
-                throw new InvalidOperationException("The note is not a string or null.");
-            }
-
-            fields[property.Name] = property.Value.Clone();
-        }
-
-        return fields;
     }
 }
