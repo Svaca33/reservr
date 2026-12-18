@@ -28,7 +28,14 @@ public sealed class CorrectReservationContactDetails : IEndpoint
         Dictionary<string, JsonElement> fields;
         try
         {
-            fields = await ReadFieldsAsync(request, cancellationToken);
+            fields = await JsonObjectBody.ReadFieldsAsync(request, cancellationToken);
+            foreach (var key in new[] { "name", "phone", "email" })
+            {
+                if (fields.TryGetValue(key, out var value) && value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                {
+                    throw new InvalidOperationException("A value is not a string or null.");
+                }
+            }
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
@@ -89,29 +96,5 @@ public sealed class CorrectReservationContactDetails : IEndpoint
         reservation.CorrectContactDetails(name, phone, email);
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(new ContactDetailsResponse(reservation.CustomerName, reservation.CustomerPhone, reservation.CustomerEmail));
-    }
-
-    /// <summary>The fields of the JSON object body; a known field must be a string or null.</summary>
-    private static async Task<Dictionary<string, JsonElement>> ReadFieldsAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: cancellationToken);
-        if (document.RootElement.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidOperationException("The body is not a JSON object.");
-        }
-
-        var fields = new Dictionary<string, JsonElement>();
-        foreach (var property in document.RootElement.EnumerateObject())
-        {
-            if (property.Name is "name" or "phone" or "email"
-                && property.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
-            {
-                throw new InvalidOperationException("A value is not a string or null.");
-            }
-
-            fields[property.Name] = property.Value.Clone();
-        }
-
-        return fields;
     }
 }

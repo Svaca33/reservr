@@ -344,17 +344,7 @@ public sealed class ChangeLaneBookingTimes : IEndpoint
     private static async Task<(Dictionary<string, JsonElement> TopLevel, Item[] Items)> ReadAsync(
         HttpRequest request, CancellationToken cancellationToken)
     {
-        using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: cancellationToken);
-        if (document.RootElement.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidOperationException("The body is not a JSON object.");
-        }
-
-        var topLevel = new Dictionary<string, JsonElement>();
-        foreach (var property in document.RootElement.EnumerateObject())
-        {
-            topLevel[property.Name] = property.Value.Clone();
-        }
+        var topLevel = await JsonObjectBody.ReadFieldsAsync(request, cancellationToken);
 
         if (!topLevel.TryGetValue("laneBookings", out var laneBookings))
         {

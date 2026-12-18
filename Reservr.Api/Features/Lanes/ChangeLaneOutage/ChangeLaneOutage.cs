@@ -49,7 +49,7 @@ public sealed class ChangeLaneOutage : IEndpoint
         Dictionary<string, JsonElement> fields;
         try
         {
-            fields = await ReadFieldsAsync(request, cancellationToken);
+            fields = await JsonObjectBody.ReadFieldsAsync(request, cancellationToken);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
@@ -195,23 +195,6 @@ public sealed class ChangeLaneOutage : IEndpoint
         return new Conflicts(
             laneBookings.Select(b => new LaneBookingConflict(b.ReservationId, b.Start.UtcDateTime, b.End.UtcDateTime)).ToArray(),
             laneOutages.Select(o => new LaneOutageConflict(o.Id, o.Start.UtcDateTime, o.End.UtcDateTime)).ToArray());
-    }
-
-    private static async Task<Dictionary<string, JsonElement>> ReadFieldsAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: cancellationToken);
-        if (document.RootElement.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidOperationException("The body is not a JSON object.");
-        }
-
-        var fields = new Dictionary<string, JsonElement>();
-        foreach (var property in document.RootElement.EnumerateObject())
-        {
-            fields[property.Name] = property.Value.Clone();
-        }
-
-        return fields;
     }
 
     private const string TimeFormatMessage =
