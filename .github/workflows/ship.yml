@@ -534,6 +534,11 @@ jobs:
                   # Whichever secret exists; an unset secret is an empty string.
                   claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+                  # An issue run is dispatched by ready-for-agent.yml with GITHUB_TOKEN, so its actor is
+                  # github-actions[bot], and the action refuses a bot actor unless allowed_bots names it.
+                  # Only that bot, never "*": the repository is public, and ready-for-agent.yml dispatches
+                  # only for the owner's label on the owner's issue.
+                  allowed_bots: "github-actions"
                   # Reads the logs of CI runs, among them the failed example IDs of the holdout check.
                   additional_permissions: |
                       actions: read
@@ -707,6 +712,8 @@ jobs:
                   # Whichever secret exists; an unset secret is an empty string.
                   claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+                  # As in the Build step: the actor of an issue run is github-actions[bot].
+                  allowed_bots: "github-actions"
                   github_token: ${{ github.token }}
                   # runner.temp is absolute, so the rule's path starts with // (from the filesystem root).
                   settings: |
