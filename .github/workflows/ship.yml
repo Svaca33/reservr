@@ -146,6 +146,7 @@ jobs:
                         },
                         "permissions": {
                           "deny": [
+                            "SendMessage",
                             "Bash(gh pr *)",
                             "Bash(git push *)",
                             "Edit(.github/**)",
@@ -563,6 +564,7 @@ jobs:
                         },
                         "permissions": {
                           "deny": [
+                            "SendMessage",
                             "Bash(gh pr merge *)",
                             "Bash(git push origin main)",
                             "Bash(git push origin HEAD:main)",
