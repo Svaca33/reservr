@@ -11,11 +11,11 @@ Take one spec to a single checked PR that implements all its tickets. The argume
 
 Ship runs in two parts. The **local part** (steps 1–3) runs here, with the user: it settles the spec and hands the branch over. The **CI part** (steps 4–9) runs without a user in `.github/workflows/ship.yml`, in two jobs: **prepare** (steps 4–5), then **build** (steps 6–9). You are in the CI part when your prompt names a stop file; the prompt also names your job. A **fix run** skips prepare and runs only the section Fix in build: its prompt names the judgement calls to fix.
 
-The holdout stays unseen here too: read none of its test values, and give each subagent only what its step names. `../reservr-holdout` exists only in prepare. Build meets the holdout only as the `holdout` check of CI, and takes nothing from it but the IDs of failed examples.
+The holdout stays unseen here too: read none of its test values beyond the holdout review findings step 5 carries, and give each subagent only what its step names. `../reservr-holdout` exists only in prepare. Build meets the holdout only as the `holdout` check of CI, and takes nothing from it but the IDs of failed examples.
 
 Run one command per Bash call, without `&&` or `;`: the permission rules and the commit hook judge each call as one command. Your working directory stays in `reservr`; where `../reservr-holdout` exists, reach it by path, and run git there as `git -C ../reservr-holdout <command>`.
 
-Launch every subagent (holdout-author, implementer, the reviewers) in the foreground, never in the background: in CI the end of your turn ends the run, and a background subagent dies with it.
+Launch every subagent (holdout-author, holdout-reviewer, implementer, the reviewers) in the foreground, never in the background: in CI the end of your turn ends the run, and a background subagent dies with it.
 
 Never merge a PR, never push to `main` of `reservr`, and never change a path under `.github/` or `.claude/`.
 
@@ -66,12 +66,19 @@ When a ticket is blocked by an open issue outside the tickets, stop and tell the
 
 ## 5. Holdout tests
 
-For each ticket in turn (they all push to the same `main`), launch the `holdout-author` subagent with the prompt `<issue number> <branch>` and wait for its report. When its `Problem:` is anything but `None`, stop and pass the problem on.
+For each ticket in turn (they all push to the same `main`):
+
+1. Launch the `holdout-author` subagent with the prompt `<issue number> <branch>` and wait for its report. When its `Problem:` is anything but `None`, stop and pass the problem on.
+2. When its `Written:` is `no`, it only checked tests written earlier: the ticket's holdout review is `not run`, and the ticket is done.
+3. Launch the `holdout-reviewer` subagent with the prompt `<issue number> <branch>` and wait for its `Findings:`. When they are `None`, the review is `0 findings`.
+4. Otherwise launch `holdout-author` once more, with the prompt `<issue number> <branch>`, then a line `Review findings:`, then the findings verbatim. When its `Problem:` is anything but `None`, findings remain: stop, with the test IDs its `Problem:` names as the reason, and under Decide ask the user to fix those tests in `reservr-holdout` (or the spec, when a finding shows it unclear) before step 3 again, since a rerun reuses the tests without a review. Otherwise the review is `N findings, all fixed`, N the number of findings.
+
+The findings are the one part of the holdout you carry: pass them verbatim to holdout-author and nowhere else. The report, the stop file and every other text that leaves the job tell of the review only its line `holdout review: <result>`, or the test IDs it stopped on.
 
 Prepare ends here: write the report file the prompt names. It holds:
 
 - the tickets with their links
-- per ticket, the holdout test IDs and which were red (holdout-author's `Tests:` and `Red:`)
+- per ticket, the holdout test IDs and which were red (holdout-author's `Tests:` and `Red:`), and its line `holdout review: <result>`
 - the spec problems to-tickets filed as later
 - anything else that failed along the way
 
