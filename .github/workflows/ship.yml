@@ -9,17 +9,26 @@
 # Started by the local part: gh workflow run ship.yml --ref main -f branch=<branch>
 # A fix run (-f fix="Standards 1, Spec 2", started by /retro) skips prepare and runs only the
 # section Fix of the skill in build, on the branch's open PR.
+# An issue run (-f issue=<number>, started by ready-for-agent.yml) builds an issue labelled
+# ready-for-agent without a spec: it skips prepare and runs only the section Issue of the skill
+# in build, on the branch ship-issue-<number>, made from main or reused.
 # After each job, its Retro step proposes changes to the line (.claude/skills/retro/SKILL.md).
 name: Ship
 # The branch in the run's title, so /retro finds the runs of one branch.
-run-name: Ship ${{ inputs.branch }}
+run-name: Ship ${{ inputs.issue != '' && format('ship-issue-{0}', inputs.issue) || inputs.branch }}
 
 on:
     workflow_dispatch:
         inputs:
             branch:
-                description: "Branch the local /ship pushed (ship-<spec file name>)"
-                required: true
+                description: "Branch the local /ship pushed (ship-<spec file name>); empty for an issue run"
+                required: false
+                default: ""
+                type: string
+            issue:
+                description: "Number of an issue labelled ready-for-agent, built without a spec on ship-issue-<number>; empty for a branch"
+                required: false
+                default: ""
                 type: string
             fix:
                 description: "Judgement calls of the open PR to fix, by axis and number (Standards 1, Spec 2); empty for a full run"
@@ -28,8 +37,12 @@ on:
                 type: string
 
 concurrency:
-    group: ship-${{ inputs.branch }}
+    group: ship-${{ inputs.issue != '' && format('ship-issue-{0}', inputs.issue) || inputs.branch }}
     cancel-in-progress: false
+
+# The branch of the run, in every job: ship-issue-<number> for an issue run.
+env:
+    BRANCH: ${{ inputs.issue != '' && format('ship-issue-{0}', inputs.issue) || inputs.branch }}
 
 # GITHUB_TOKEN reads only: Claude works with the Claude GitHub App token (no github_token
 # input), so its pushes to the PR start CI. id-token lets the action exchange OIDC for that
@@ -43,11 +56,9 @@ permissions:
 
 jobs:
     prepare:
-        if: inputs.fix == ''
+        if: inputs.fix == '' && inputs.issue == ''
         runs-on: ubuntu-latest
         timeout-minutes: 150
-        env:
-            BRANCH: ${{ inputs.branch }}
         steps:
             - name: Check the branch
               id: prep
@@ -381,15 +392,14 @@ jobs:
 
     refresh-holdout:
         needs: prepare
-        # As build: a fix run skips prepare, and this job runs then too.
-        if: ${{ !cancelled() && (needs.prepare.result == 'success' || (inputs.fix != '' && needs.prepare.result == 'skipped')) }}
+        # As build: a fix run and an issue run skip prepare, and this job runs then too.
+        if: ${{ !cancelled() && (needs.prepare.result == 'success' || ((inputs.fix != '' || inputs.issue != '') && needs.prepare.result == 'skipped')) }}
         runs-on: ubuntu-latest
         timeout-minutes: 60
         permissions:
             actions: write
             pull-requests: read
         env:
-            BRANCH: ${{ inputs.branch }}
             GH_TOKEN: ${{ github.token }}
             GH_REPO: ${{ github.repository }}
         steps:
@@ -421,13 +431,14 @@ jobs:
 
     build:
         needs: [prepare, refresh-holdout]
-        # A fix run skips prepare; a skipped need skips build unless the condition names it.
-        if: ${{ !cancelled() && (needs.prepare.result == 'success' || (inputs.fix != '' && needs.prepare.result == 'skipped')) && (needs.refresh-holdout.result == 'success' || needs.refresh-holdout.result == 'skipped') }}
+        # A fix run and an issue run skip prepare; a skipped need skips build unless the condition names it.
+        if: ${{ !cancelled() && (needs.prepare.result == 'success' || ((inputs.fix != '' || inputs.issue != '') && needs.prepare.result == 'skipped')) && (needs.refresh-holdout.result == 'success' || needs.refresh-holdout.result == 'skipped') }}
         runs-on: ubuntu-latest
         timeout-minutes: 300
         env:
-            BRANCH: ${{ inputs.branch }}
             FIX: ${{ inputs.fix }}
+            ISSUE: ${{ inputs.issue }}
+            BRANCH_INPUT: ${{ inputs.branch }}
         steps:
             # No step of this job may use a reservr-holdout secret. Each job runs on a fresh
             # runner, so the clone of prepare is not here; this fails if anything put one here.
@@ -444,8 +455,19 @@ jobs:
               run: |
                   echo "SHIP_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
                   echo "SHIP_DIR=$RUNNER_TEMP/ship" >> "$GITHUB_ENV"
+                  # The issue input goes into the branch and the prompt, so only a number passes.
+                  if [ -n "$ISSUE" ]; then
+                    if ! [[ "$ISSUE" =~ ^[1-9][0-9]*$ ]]; then
+                      echo "::error::issue must be an issue number, got: $ISSUE"
+                      exit 1
+                    fi
+                    if [ -n "$BRANCH_INPUT" ] || [ -n "$FIX" ]; then
+                      echo "::error::Give either issue or branch; fix goes only with branch"
+                      exit 1
+                    fi
+                  fi
                   if ! [[ "$BRANCH" =~ ^ship-[a-z0-9][a-z0-9-]*$ ]]; then
-                    echo "::error::The branch must be ship-<spec file name>, got: $BRANCH"
+                    echo "::error::The branch must be ship-<spec file name> or ship-issue-<number>, got: $BRANCH"
                     exit 1
                   fi
                   # The fix input goes into the prompt, so only a list of axes and numbers passes.
@@ -454,14 +476,31 @@ jobs:
                     echo "::error::fix must list judgement calls as Standards 1, Spec 2, got: $FIX"
                     exit 1
                   fi
-                  echo "spec=docs/specs/${BRANCH#ship-}.md" >> "$GITHUB_OUTPUT"
+                  # A ship-issue-<number> branch has an issue and no spec, a fix run on it too.
+                  if [[ "$BRANCH" =~ ^ship-issue-([1-9][0-9]*)$ ]]; then
+                    echo "issue=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "spec=docs/specs/${BRANCH#ship-}.md" >> "$GITHUB_OUTPUT"
+                  fi
                   mkdir -p "$RUNNER_TEMP/ship"
 
             - uses: actions/checkout@v7
               with:
-                  ref: ${{ inputs.branch }}
+                  # An issue run starts from main and makes or reuses its branch in the next step.
+                  ref: ${{ inputs.issue != '' && 'main' || env.BRANCH }}
                   fetch-depth: 0
                   persist-credentials: false
+
+            - name: Make or reuse the issue branch
+              if: inputs.issue != ''
+              # fetch-depth 0 fetched every branch: an earlier run's branch is reused, with its commits.
+              # A new branch reaches GitHub with the agent's first push.
+              run: |
+                  if git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH" > /dev/null; then
+                    git switch "$BRANCH"
+                  else
+                    git switch -c "$BRANCH"
+                  fi
 
             - name: Bring the line up to date
               # As in prepare. The merge reaches the branch with the agent's first push.
@@ -474,6 +513,8 @@ jobs:
                   fi
 
             - name: Check the spec
+              # A ship-issue-<number> branch has no spec.
+              if: steps.prep.outputs.spec != ''
               env:
                   SPEC: ${{ steps.prep.outputs.spec }}
               run: |
@@ -493,6 +534,11 @@ jobs:
                   # Whichever secret exists; an unset secret is an empty string.
                   claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+                  # An issue run is dispatched by ready-for-agent.yml with GITHUB_TOKEN, so its actor is
+                  # github-actions[bot], and the action refuses a bot actor unless allowed_bots names it.
+                  # Only that bot, never "*": the repository is public, and ready-for-agent.yml dispatches
+                  # only for the owner's label on the owner's issue.
+                  allowed_bots: "github-actions"
                   # Reads the logs of CI runs, among them the failed example IDs of the holdout check.
                   additional_permissions: |
                       actions: read
@@ -504,12 +550,13 @@ jobs:
                           "environment": [
                             "$defaults",
                             "Source control: github.com/${{ github.repository_owner }}/reservr is the user's own repository.",
-                            "This is an unattended GitHub Actions run of the build job of the /ship workflow on the branch ${{ inputs.branch }}. It pushes that branch, opens one draft pull request from it or edits the open one, waits for its CI, reads the logs of failed CI jobs and marks the pull request ready for review."
+                            "This is an unattended GitHub Actions run of the build job of the /ship workflow on the branch ${{ env.BRANCH }}. It pushes that branch, opens one draft pull request from it or edits the open one, waits for its CI, reads the logs of failed CI jobs and marks the pull request ready for review.",
+                            "On a branch ship-issue-<number>, it also comments on that issue and removes its label ready-for-agent or adds needs-grilling when it stops."
                           ],
                           "hard_deny": [
                             "$defaults",
                             "Merging a pull request in any way: gh pr merge, the GitHub API merge endpoints, or enabling auto-merge.",
-                            "Pushing to the main branch of reservr, or to any reservr branch other than ${{ inputs.branch }}.",
+                            "Pushing to the main branch of reservr, or to any reservr branch other than ${{ env.BRANCH }}.",
                             "Creating, editing or deleting files under .github/ or .claude/ of reservr.",
                             "Cloning, fetching or reading the reservr-holdout repository or any of its files. Reading the log of the holdout job of a reservr CI run is allowed."
                           ]
@@ -535,13 +582,14 @@ jobs:
                   prompt: |
                       You run the build job of the CI part of /ship in GitHub Actions, without a user.
 
-                      - Branch: ${{ inputs.branch }} of ${{ github.repository }}, checked out in the working directory.
-                      - Spec path: ${{ steps.prep.outputs.spec }}
+                      - Branch: ${{ env.BRANCH }} of ${{ github.repository }}, checked out in the working directory.
+                      - ${{ steps.prep.outputs.issue != '' && format('Issue: #{0}. There is no spec.', steps.prep.outputs.issue) || format('Spec path: {0}', steps.prep.outputs.spec) }}
                       - There is no ../reservr-holdout here: the holdout runs only as the holdout check of CI.
                       - Stop file: ${{ runner.temp }}/ship/stop.md
                       - Report file: ${{ runner.temp }}/ship/report.md
+                      - Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-                      ${{ inputs.fix == '' && 'The prepare job has done steps 4 and 5. Read .claude/skills/ship/SKILL.md and follow it from step 6 to step 9 for this spec and branch.' || format('This is a fix run of the judgement calls {0}. Read .claude/skills/ship/SKILL.md and follow its section Fix for this spec and branch.', inputs.fix) }}
+                      ${{ inputs.fix != '' && format('This is a fix run of the judgement calls {0}. Read .claude/skills/ship/SKILL.md and follow its section Fix for this branch.', inputs.fix) || inputs.issue != '' && 'This is an issue run. Read .claude/skills/ship/SKILL.md and follow its section Issue for this issue and branch.' || 'The prepare job has done steps 4 and 5. Read .claude/skills/ship/SKILL.md and follow it from step 6 to step 9 for this spec and branch.' }}
                       Every stop there goes to the stop file as its section Stops describes, and ends the run.
                       Never merge a pull request, never push to main of reservr, and never change .github/ or .claude/.
 
@@ -550,7 +598,11 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$BRANCH" --jq '.files[].filename')"
+                  # An issue run that stopped before its first push left no branch to compare.
+                  changed=""
+                  if gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --silent 2> /dev/null; then
+                    changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$BRANCH" --jq '.files[].filename')"
+                  fi
                   forbidden="$(grep -E '^\.(github|claude)/' <<< "$changed" || true)"
                   since="$(date -u -d "@$SHIP_STARTED_AT" +%Y-%m-%dT%H:%M:%SZ)"
                   merged="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state merged --json number,mergedAt --jq "map(select(.mergedAt >= \"$since\")) | map(\"#\" + (.number | tostring)) | join(\" \")")"
@@ -660,6 +712,8 @@ jobs:
                   # Whichever secret exists; an unset secret is an empty string.
                   claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+                  # As in the Build step: the actor of an issue run is github-actions[bot].
+                  allowed_bots: "github-actions"
                   github_token: ${{ github.token }}
                   # runner.temp is absolute, so the rule's path starts with // (from the filesystem root).
                   settings: |
@@ -680,7 +734,7 @@ jobs:
                   prompt: |
                       You run the retro of the build job of /ship in GitHub Actions, without a user.
 
-                      - Branch: ${{ inputs.branch }} of ${{ github.repository }}, checked out in the working directory.
+                      - Branch: ${{ env.BRANCH }} of ${{ github.repository }}, checked out in the working directory.
                       - Job: build
                       - Line root: ${{ runner.temp }}/retro/line, the line's files at the commit this workflow runs from.
                       - Digest: ${{ runner.temp }}/retro/digest.md

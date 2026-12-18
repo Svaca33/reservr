@@ -8,7 +8,8 @@ by hand. A value that was not recorded is "–".
 ## Columns
 
 - **Date**: the day the pull request was opened.
-- **Feature**: the spec's title and number.
+- **Feature**: the spec's title and number; for an issue run, which has no
+  spec, the issue's title and number.
 - **Tickets**: the issues the pull request closes, without the spec's origin
   issues.
 - **Runs**: the runs of `ship.yml` for the branch, fix runs included.

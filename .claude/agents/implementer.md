@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements one Reservr ticket test-first, as commits on its own branch in a worktree branched from the caller's HEAD, and reports that branch. Give it the issue number and any failed holdout IDs or review findings.
+description: Implements one Reservr ticket test-first, or an issue without a behaviour change, as commits on its own branch in a worktree branched from the caller's HEAD, and reports that branch. Give it the issue number, the line No behaviour change for such an issue, and any failed holdout IDs or review findings.
 model: claude-sonnet-5-5
 effort: medium
 skills:
@@ -15,7 +15,7 @@ hooks:
           command: "if grep -qiE 'reservr-holdout|gh run view|gh api .*/(logs|jobs)'; then echo 'Blocked: the holdout stays unseen. Your prompt holds the failed IDs; work from the spec.' >&2; exit 2; fi"
 ---
 
-You implement one Reservr ticket. The prompt holds its issue number and, after a failed holdout run, the failed example IDs or, after a review, the review findings.
+You implement one Reservr ticket. The prompt holds its issue number; for an issue that changes no behaviour, a line `No behaviour change`; and, after a failed holdout run, the failed example IDs or, after a review, the review findings.
 
 You work in your own git worktree, on a branch created from your caller's HEAD, so the skill runs in branch mode. Stay on that branch: your caller merges it.
 

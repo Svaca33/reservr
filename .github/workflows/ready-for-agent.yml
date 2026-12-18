@@ -1,0 +1,31 @@
+# The second input of the line: an issue labelled ready-for-agent is built by ship.yml without
+# grill-me and without a spec (section Issue of .claude/skills/ship/SKILL.md). Only for work
+# that changes no behaviour of the API.
+# No checkout and no agent: this job only dispatches ship.yml from main with issue=<number>.
+# Only the repository owner's label on the owner's issue counts, so nobody else can start an
+# agent run or put text into its prompt.
+name: Ready for agent
+
+on:
+    issues:
+        types: [labeled]
+
+permissions:
+    actions: write
+
+jobs:
+    dispatch:
+        if: >-
+            github.event.label.name == 'ready-for-agent'
+            && github.event.sender.login == github.repository_owner
+            && github.event.issue.user.login == github.repository_owner
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Dispatch ship.yml for the issue
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  ISSUE: ${{ github.event.issue.number }}
+              # A workflow_dispatch made with GITHUB_TOKEN starts a run, unlike most events it causes.
+              run: gh workflow run ship.yml --ref main -f issue="$ISSUE"
