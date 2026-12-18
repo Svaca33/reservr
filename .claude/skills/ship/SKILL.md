@@ -60,7 +60,7 @@ Tell the user the run's URL and that the run's summary will hold either the step
 
 ## 4. Tickets
 
-The **tickets** are the open issues whose body names the spec's path (`gh issue list --state open --limit 1000 --json number,title,body,labels`), except the spec's origin issues and the issues labelled `needs-grilling` or `factory`: those quote a finding, and its citation may name the spec. When there are none, read `.claude/skills/to-tickets/SKILL.md` and follow it for the spec, publishing as soon as the draft is done instead of waiting for approval. The spec differs from `origin/main` by design. When to-tickets finds a spec blocker, stop and pass it on with the tickets it affects.
+The **tickets** are the open issues whose body names the spec's path (`gh issue list --state open --limit 1000 --json number,title,body,labels`), except the spec's origin issues and the issues labelled `needs-grilling` or `factory`: those quote a finding, and its citation may name the spec. When there are none, read `.claude/skills/to-tickets/SKILL.md` and follow it for the spec, publishing as soon as the draft is done instead of waiting for approval. Skip to-tickets' comparison with `origin/main` (its `git fetch` and diff): the spec differs from it by design, and the tickets are built from the branch. When to-tickets finds a spec blocker, stop and pass it on with the tickets it affects.
 
 When a ticket is blocked by an open issue outside the tickets, stop and tell the user which.
 
