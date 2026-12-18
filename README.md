@@ -44,7 +44,7 @@ flowchart LR
 | [docs/adr](docs/adr) | Architecture decisions in force |
 | [GLOSSARY.md](GLOSSARY.md) | Domain terms, used the same way in specs, code and tests |
 | [.claude/skills](.claude/skills) | The steps the agents follow: `grill-me`, `ship`, `to-tickets`, `tdd`, `code-review`, `retro` and others |
-| [.claude/agents](.claude/agents) | The subagents: `implementer`, `holdout-author`, `spec-reviewer`, `standards-reviewer` |
+| [.claude/agents](.claude/agents) | The subagents: `implementer`, `holdout-author`, `holdout-reviewer`, `spec-reviewer`, `standards-reviewer` |
 | [.github/workflows](.github/workflows) | `ship.yml` (the prepare and build jobs) and `ci.yml` (the `build-and-unit`, `integration` and `holdout` checks) |
 | [.out-of-scope](.out-of-scope) | Ideas the human rejected in a retro, with the reason, so later retros and reviews skip them |
 | [holdout-tickets.txt](holdout-tickets.txt) | The tickets whose holdout tests must pass in CI |
