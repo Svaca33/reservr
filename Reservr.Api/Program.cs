@@ -15,7 +15,7 @@ if (app.Environment.IsDevelopment())
     await app.MigrateDatabaseAsync();
 }
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(_ => { });
 
 app.MapDefaultEndpoints();
 app.MapFeatureEndpoints();
