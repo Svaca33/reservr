@@ -10,7 +10,7 @@ namespace Reservr.Api.Infrastructure;
 /// its value is invalid, so a fixed clock never reaches production and a test never
 /// runs on the system clock by mistake.
 /// </summary>
-internal static class Clock
+internal static partial class Clock
 {
     public const string FixedNowKey = "Clock:FixedNow";
 
@@ -49,12 +49,33 @@ internal static class Clock
                 : TimeProvider.System;
         });
 
+        // Logged when the host starts, once the options are validated: a fixed now is worth noticing.
+        builder.Services.AddHostedService<FixedNowWarning>();
+
         return builder;
     }
 
     private static bool TryParse(string value, out DateTimeOffset now) =>
         DateTimeOffset.TryParseExact(
             value, FixedNowFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out now);
+
+    private sealed partial class FixedNowWarning(IOptions<ClockOptions> options, ILogger<FixedNowWarning> logger) : IHostedService
+    {
+        public Task StartAsync(CancellationToken cancellationToken)
+        {
+            if (options.Value.FixedNow is { } fixedNow)
+            {
+                LogFixedNow(fixedNow);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        [LoggerMessage(Level = LogLevel.Warning, Message = "Clock:FixedNow fixes now at {FixedNow}")]
+        private partial void LogFixedNow(string fixedNow);
+    }
 
     private sealed class ClockOptions
     {

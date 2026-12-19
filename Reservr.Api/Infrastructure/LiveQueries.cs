@@ -72,7 +72,7 @@ public sealed class DomainEventDispatcher
 }
 
 /// <summary>The one connection of an API instance that listens for domain events.</summary>
-internal sealed class DomainEventListener(
+internal sealed partial class DomainEventListener(
     IConfiguration configuration, DomainEventDispatcher dispatcher, ILogger<DomainEventListener> logger) : BackgroundService
 {
     private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(1);
@@ -111,11 +111,14 @@ internal sealed class DomainEventListener(
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "The connection that listens for domain events was lost; reconnecting.");
+                LogConnectionLost(ex);
                 await Task.Delay(ReconnectDelay, stoppingToken);
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The connection that listens for domain events was lost; reconnecting.")]
+    private partial void LogConnectionLost(Exception exception);
 
     private void Dispatch(string payload)
     {
