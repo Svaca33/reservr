@@ -19,9 +19,13 @@ internal static class EndpointRegistration
             .GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IEndpoint)));
 
+        // One group for every feature endpoint, so one filter logs every use case (spec 0010 R1).
+        var features = app.MapGroup(string.Empty);
+        features.AddEndpointFilter<UseCaseLoggingFilter>();
+
         foreach (var type in endpointTypes)
         {
-            ((IEndpoint)Activator.CreateInstance(type)!).MapEndpoint(app);
+            ((IEndpoint)Activator.CreateInstance(type)!).MapEndpoint(features);
         }
 
         return app;
