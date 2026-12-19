@@ -2,11 +2,12 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.ServiceDiscovery;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Serilog;
+using Serilog.Events;
 
 namespace Microsoft.Extensions.Hosting;
 
@@ -46,11 +47,7 @@ public static class Extensions
 
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        builder.Logging.AddOpenTelemetry(logging =>
-        {
-            logging.IncludeFormattedMessage = true;
-            logging.IncludeScopes = true;
-        });
+        builder.AddSerilogLogging();
 
         builder.Services.AddOpenTelemetry()
             .WithMetrics(metrics =>
@@ -78,9 +75,39 @@ public static class Extensions
         return builder;
     }
 
+    // Serilog is the only logging pipeline (ADR 0008). Levels come from the "Serilog" configuration
+    // section. The console runs in every environment, with Error and above on standard error, because
+    // a refused start is observed through it (spec 0001, R9). The log is sent over OTLP only when an
+    // endpoint is configured; the sink reads endpoint, protocol, headers and resource attributes
+    // (the `api` resource) from the OTEL_* variables, and links entries to the current trace.
+    private static TBuilder AddSerilogLogging<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    {
+        var useOtlp = HasOtlpEndpoint(builder);
+
+        builder.Services.AddSerilog((services, logger) =>
+        {
+            logger
+                .ReadFrom.Configuration(builder.Configuration)
+                .ReadFrom.Services(services)
+                .WriteTo.Console(
+                    outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}",
+                    standardErrorFromLevel: LogEventLevel.Error);
+
+            if (useOtlp)
+            {
+                logger.WriteTo.OpenTelemetry();
+            }
+        });
+
+        return builder;
+    }
+
+    private static bool HasOtlpEndpoint(IHostApplicationBuilder builder) =>
+        !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+
     private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+        var useOtlpExporter = HasOtlpEndpoint(builder);
 
         if (useOtlpExporter)
         {

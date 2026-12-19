@@ -1,0 +1,6 @@
+root = true
+
+# Spec 0010 R7: the API logs only through LoggerMessage source-generated messages.
+[{Reservr.Api,Reservr.ServiceDefaults}/**.cs]
+dotnet_diagnostic.CA1848.severity = error
+dotnet_diagnostic.CA2254.severity = error
