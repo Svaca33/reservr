@@ -136,7 +136,7 @@ Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticke
 - The diff of `holdout-tickets.txt` adds exactly one line per ticket with examples, its number, and removes nothing; when every ticket is without examples, it leaves the file as it is.
 - No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
 - `GLOSSARY.md`, `CLAUDE.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git log --no-merges --format=%H origin/main..origin/<branch> -- GLOSSARY.md CLAUDE.md docs/adr` prints that commit alone, or nothing when there is none. Merges don't count: the workflow merges `main` into the branch to bring the line up to date.
-- Every check the tickets own went red: each has its line in the commit messages (`git log --format=%B origin/main..origin/<branch>`), as the section No behaviour change of `.claude/skills/implement/SKILL.md` describes. A check without a red is not done; a check of kind review needs none.
+- Every check the tickets own went red: each has its line in the commit messages (`git log --format=%B origin/main..origin/<branch>`), as the section No behaviour change of `.claude/skills/implement/SKILL.md` describes. A check without a red is not done; a check of kind review or existing tests unchanged needs none.
 
 Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
 
@@ -149,7 +149,7 @@ Write the report to the report file the prompt names; the workflow puts it into 
 - the number of holdout fix rounds of step 6 (0, 1 or 2)
 - each point of step 8: passed, or failed and why
 - the changed or deleted tests, or "None"
-- the checks the tickets own, or "None": a table with the check ID, its ticket, what was breached and the message the check turned red with, from the commit messages; a check without a red says "Not done", one of kind review says "Review"
+- the checks the tickets own, or "None": a table with the check ID, its ticket, what was breached and the message the check turned red with, from the commit messages; a check without a red says "Not done", one of kind review says "Review", one of kind existing tests unchanged says "Existing tests"
 - both review reports of step 7, verbatim
 - the violations the implementer fixed, and those it declined with its reasons, or "None"
 - the terms step 2 recorded in `GLOSSARY.md`, the ADRs it wrote or marked superseded and the rules of `CLAUDE.md` it changed, or "None"
