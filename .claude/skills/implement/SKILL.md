@@ -35,7 +35,7 @@ Call the Skill tool with "tdd" and follow it for each example the ticket lists, 
 
 ## 4. Commit
 
-The ticket is done when every one of its examples has a green acceptance test and every one of its checks went red and is green (with review findings: every finding is fixed or declined), `dotnet build` succeeds and the full test suite passes: run it as `scripts/test-summary.sh`, with the Bash timeout at 600000. Then commit, ending the subject of every commit with the issue number, as `(#<number>)`.
+The ticket is done when every one of its examples has a green acceptance test and every one of its checks went red and is green (with review findings: every finding is fixed or declined), `dotnet build` succeeds and the full test suite passes: run it as `scripts/test-summary.sh`, with the Bash timeout at 600000. The suite passed on the commit your branch starts from. When it fails after your change, the failure is yours: fix it, or stop with the failing tests without committing. Then commit, ending the subject of every commit with the issue number, as `(#<number>)`.
 
 In branch mode you are done here: report the commits you made (`git log --oneline`) and the result of the full `dotnet test`. With review findings, add each finding as fixed or declined, with the reason for each decline.
 

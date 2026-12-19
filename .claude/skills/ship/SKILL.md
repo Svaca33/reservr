@@ -123,7 +123,7 @@ Once all three checks pass, read `.claude/skills/code-review/SKILL.md` and follo
 
 The **violations** are the findings labelled Violation that carry their citation. The judgement calls stay as they are and go into the PR in step 8.
 
-When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>` (followed by a line `No behaviour change` when that ticket is without examples), then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then merge its branch, push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
+When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>` (followed by a line `No behaviour change` when that ticket is without examples), then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. When its report says the full test suite did not pass, stop and pass the report on instead of merging. Then merge its branch, push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
 
 The review runs once, over code that passed the holdout: CI alone checks the fixes.
 
