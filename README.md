@@ -22,7 +22,8 @@ flowchart LR
 ```
 
 1. **Grilling** (`grill-me`): the human and an agent question a feature until
-   its rules and examples are settled.
+   its rules and their examples (or, for a rule the API cannot show, its checks)
+   are settled.
 2. **/ship, locally**: writes the spec, brings the glossary and ADRs up to it,
    pushes a branch and dispatches `ship.yml`.
 3. **prepare**: splits the spec into tickets (GitHub issues) and writes the
@@ -40,7 +41,7 @@ flowchart LR
 
 | Path | What it holds |
 | --- | --- |
-| [docs/specs](docs/specs) | One spec per feature: rules and examples, the source of the tickets and the holdout tests |
+| [docs/specs](docs/specs) | One spec per feature: rules with examples or checks, the source of the tickets and the holdout tests |
 | [docs/adr](docs/adr) | Architecture decisions in force |
 | [GLOSSARY.md](GLOSSARY.md) | Domain terms, used the same way in specs, code and tests |
 | [.claude/skills](.claude/skills) | The steps the agents follow: `grill-me`, `ship`, `to-tickets`, `tdd`, `code-review`, `retro` and others |

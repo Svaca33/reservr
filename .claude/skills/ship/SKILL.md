@@ -41,10 +41,11 @@ Then create the **branch** from `main`: `git switch -c ship-<spec file name with
 
 Without an argument, read `.claude/skills/to-spec/SKILL.md` and follow it to write the spec from this session's conversation. While the spec holds an open question or a contradiction (within itself, with another spec or with an ADR), stop and ask the user, then settle the answers in the spec. Commit the spec.
 
-In both cases, bring the glossary and the ADRs up to the spec next. to-tickets and the implementer read them, so they must be up to date before any ticket exists:
+In both cases, bring the glossary, the ADRs and `CLAUDE.md` up to the spec next. to-tickets and the implementer read them, so they must be up to date before any ticket exists:
 
 - Every term the spec's Decisions introduce or change that `GLOSSARY.md` lacks or defines differently goes into `GLOSSARY.md` with the definition from Decisions, as `.claude/skills/domain-modeling/GLOSSARY-FORMAT.md` describes.
 - Every ADR the spec supersedes gets a new ADR with the decision from Decisions, as `.claude/skills/domain-modeling/ADR-FORMAT.md` describes. Mark the old ADR `superseded by ADR-<new number>`.
+- Every rule of `CLAUDE.md` the spec's Decisions change is changed in `CLAUDE.md` as Decisions state it.
 
 Commit these changes in their own commit, apart from the spec. When there are none, make no commit.
 
@@ -64,9 +65,11 @@ The **tickets** are the open issues whose body names the spec's path (`gh issue 
 
 When a ticket is blocked by an open issue outside the tickets, stop and tell the user which.
 
+A ticket **without examples** is one whose Spec section names no example ID (`R4.E1`). It changes no behaviour of the API, so it gets no holdout tests, its implementer gets the line `No behaviour change`, and its number never goes into `holdout-tickets.txt`: `run.sh` reports a listed ticket without tests as FAILED.
+
 ## 5. Holdout tests
 
-For each ticket in turn (they all push to the same `main`):
+For each ticket with examples in turn (they all push to the same `main`):
 
 1. Launch the `holdout-author` subagent with the prompt `<issue number> <branch>` and wait for its report. When its `Problem:` is anything but `None`, stop and pass the problem on.
 2. When its `Written:` is `no`, it only checked tests written earlier: the ticket's holdout review is `not run`, and the ticket is done.
@@ -78,22 +81,22 @@ The findings are the one part of the holdout you carry: pass them verbatim to ho
 Prepare ends here: write the report file the prompt names. It holds:
 
 - the tickets with their links
-- per ticket, the holdout test IDs and which were red (holdout-author's `Tests:` and `Red:`), and its line `holdout review: <result>`
+- per ticket, the holdout test IDs and which were red (holdout-author's `Tests:` and `Red:`), and its line `holdout review: <result>`; for a ticket without examples, "No examples, no holdout tests"
 - the spec problems to-tickets filed as later
 - anything else that failed along the way
 
 ## 6. Implementation
 
-The tickets are those of step 4: in build, list them again with step 4's `gh issue list`, since prepare's report stays on prepare's runner. A ticket whose number is already in this branch's `holdout-tickets.txt` is **done**: an earlier wave or run pushed it.
+The tickets are those of step 4: in build, list them again with step 4's `gh issue list`, since prepare's report stays on prepare's runner. A ticket is **done** when an earlier wave or run pushed it: its number is in this branch's `holdout-tickets.txt`, or, for a ticket without examples, a subject of `git log --format=%s origin/main..HEAD` ends with `(#<number>)`.
 
 Every `implementer` works in its own git worktree, on a new branch made from the HEAD of the branch when you launch it, commits there, opens no PR and ends its report with `Branch: <name>`. Its work reaches the branch only when you **merge** that branch: `git merge --no-edit <its branch>`. `.gitattributes` merges `holdout-tickets.txt` with `merge=union`, so the ticket numbers the implementers append there never conflict. When a merge fails on any other conflict, run `git merge --abort`; that is a **conflict**.
 
 Implement the tickets that are not done in **waves**, one wave after another:
 
 1. Pick the wave: the tickets not done whose every ticket under **Blocked by** is done, and every ticket named by a line `Do #<n> first` under **Contention** too. Take at most three of them, lowest numbers first. When tickets are left but none qualifies, stop and say which tickets wait for which.
-2. Launch one `implementer` per ticket of the wave with the prompt `<issue number>`, in the foreground (`run_in_background: false`), all in a single message: several Agent calls in one message run concurrently even so. Wait for every report before you do anything else.
+2. Launch one `implementer` per ticket of the wave with the prompt `<issue number>`, followed by a line `No behaviour change` for a ticket without examples, in the foreground (`run_in_background: false`), all in a single message: several Agent calls in one message run concurrently even so. Wait for every report before you do anything else.
 3. Merge the branches of the implementers that did not stop, in the order of their ticket numbers.
-4. Build each ticket whose merge was a conflict again, one at a time in ticket order: launch a new `implementer` with the prompt `<issue number>`, wait for it and merge its branch.
+4. Build each ticket whose merge was a conflict again, one at a time in ticket order: launch a new `implementer` with the prompt of point 2, wait for it and merge its branch.
 5. Run the full test suite as `scripts/test-summary.sh`, in the foreground with the Bash timeout at 600000. When it fails, stop and report the failed tests. Skip it when the wave had one implementer and its merge was a fast-forward: that implementer's report already holds the full run on HEAD.
 6. Push the branch (`git push origin <branch>`).
 7. When any implementer of this wave stopped on a question or a reason, stop and pass every one of them on. Otherwise start the next wave; when every ticket is done, go on below.
@@ -116,11 +119,11 @@ Any other failed check, or a failed `holdout` without failed IDs, stops the run:
 
 ## 7. Review
 
-Once all three checks pass, read `.claude/skills/code-review/SKILL.md` and follow it with the arguments `origin/main <spec path>`. Keep both reports.
+Once all three checks pass, read `.claude/skills/code-review/SKILL.md` and follow it with the arguments `origin/main <spec path>`, followed by a line `No behaviour change` when every ticket is without examples. Keep both reports.
 
 The **violations** are the findings labelled Violation that carry their citation. The judgement calls stay as they are and go into the PR in step 8.
 
-When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>`, then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then merge its branch, push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
+When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>` (followed by a line `No behaviour change` when that ticket is without examples), then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then merge its branch, push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
 
 The review runs once, over code that passed the holdout: CI alone checks the fixes.
 
@@ -130,9 +133,10 @@ Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticke
 
 - `gh pr checks <pr>` shows three checks (`build-and-unit`, `integration`, `holdout`), all passing, and the PR's `headRefOid` is the last pushed commit.
 - The body contains `Closes #<n>` for every ticket and every origin issue.
-- The diff of `holdout-tickets.txt` adds exactly one line per ticket, its number, and removes nothing.
+- The diff of `holdout-tickets.txt` adds exactly one line per ticket with examples, its number, and removes nothing; when every ticket is without examples, it leaves the file as it is.
 - No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
-- `GLOSSARY.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git log --no-merges --format=%H origin/main..origin/<branch> -- GLOSSARY.md docs/adr` prints that commit alone, or nothing when there is none. Merges don't count: the workflow merges `main` into the branch to bring the line up to date.
+- `GLOSSARY.md`, `CLAUDE.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git log --no-merges --format=%H origin/main..origin/<branch> -- GLOSSARY.md CLAUDE.md docs/adr` prints that commit alone, or nothing when there is none. Merges don't count: the workflow merges `main` into the branch to bring the line up to date.
+- Every check the tickets own went red: each has its line in the commit messages (`git log --format=%B origin/main..origin/<branch>`), as the section No behaviour change of `.claude/skills/implement/SKILL.md` describes. A check without a red is not done; a check of kind review needs none.
 
 Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
 
@@ -145,9 +149,10 @@ Write the report to the report file the prompt names; the workflow puts it into 
 - the number of holdout fix rounds of step 6 (0, 1 or 2)
 - each point of step 8: passed, or failed and why
 - the changed or deleted tests, or "None"
+- the checks the tickets own, or "None": a table with the check ID, its ticket, what was breached and the message the check turned red with, from the commit messages; a check without a red says "Not done", one of kind review says "Review"
 - both review reports of step 7, verbatim
 - the violations the implementer fixed, and those it declined with its reasons, or "None"
-- the terms step 2 recorded in `GLOSSARY.md` and the ADRs it wrote or marked superseded, or "None"
+- the terms step 2 recorded in `GLOSSARY.md`, the ADRs it wrote or marked superseded and the rules of `CLAUDE.md` it changed, or "None"
 - anything else that failed along the way
 
 The user merges the PR.
@@ -158,7 +163,7 @@ A fix run fixes judgement calls the user picked from the PR after an earlier run
 
 1. The PR is the open PR from the branch: `gh pr list --head <branch> --state open --json number,body`. When there is none, stop. Find each picked call under `## Review suggestions` in its body, by its prefix or, in a body without prefixes, by its axis and its number there. When one is missing, stop and name it.
 2. The tickets are the issues of the body's `Closes #<n>` lines, except the spec's origin issues. On a branch `ship-issue-<n>`, the one ticket is issue `<n>`.
-3. Launch one `implementer` with the prompt `<highest ticket number>`, then a line `Review findings:`, then every picked call verbatim, prefixed by its axis and number. On a branch `ship-issue-<n>`, put a line `No behaviour change` right after the number. Continue as step 7 does with its implementer: the stop, the merge, the push, CI and a failed check.
+3. Launch one `implementer` with the prompt `<highest ticket number>`, then a line `Review findings:`, then every picked call verbatim, prefixed by its axis and number. When that ticket is without examples, as on a branch `ship-issue-<n>`, put a line `No behaviour change` right after the number. Continue as step 7 does with its implementer: the stop, the merge, the push, CI and a failed check.
 4. Edit the PR's body: move each picked call the implementer fixed from `## Review suggestions` to `## Fixed on request`, a heading right after it, and leave each declined one where it is. When `## Review suggestions` is left empty, write "None" under it. Then check every point of step 8 (on a branch `ship-issue-<n>`, those of point 5 of Issue) and list the changed or deleted tests as step 8 does.
 5. Write the report file: the PR link, each picked call fixed or declined with its reason, each point of step 8 (passed, or failed and why), the changed or deleted tests, and anything else that failed along the way.
 

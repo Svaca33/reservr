@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: Review the commits since a fixed point against their spec and against the repo's standards, in two independent subagents.
-argument-hint: "<fixed point> [<spec path>]"
+argument-hint: "<fixed point> [<spec path>] [No behaviour change]"
 disable-model-invocation: true
 ---
 
@@ -14,7 +14,7 @@ Review the changes since a fixed point along two axes:
 
 A change can pass one axis and fail the other: code that follows every standard but builds the wrong thing, or code that does exactly what the spec asks but breaks the conventions. Each axis runs in its own subagent with a fresh context, and the report keeps them apart, so one axis cannot mask the other.
 
-The arguments are the **fixed point** (a commit, branch or tag, such as `origin/main`) and optionally the path of a spec. Without a fixed point, ask for one.
+The arguments are the **fixed point** (a commit, branch or tag, such as `origin/main`), optionally the path of a spec, and optionally a line `No behaviour change` when the diff must leave the behaviour of the API as it was. Without a fixed point, ask for one.
 
 Run one command per Bash call, without `&&` or `;`.
 
@@ -57,7 +57,7 @@ The **rejected concepts** are the files in `.out-of-scope/`, when the folder exi
 Launch the `spec-reviewer` and `standards-reviewer` subagents in one message, in the foreground, and wait for both reports. Each prompt holds the diff command with your fixed point and the commit list, and in addition:
 
 - spec-reviewer: the spec paths and the ticket numbers, or "No tickets";
-- standards-reviewer: the paths of the standards from step 3, in that order;
+- standards-reviewer: the paths of the standards from step 3, in that order, and the line `No behaviour change` when the arguments hold it;
 - both: the paths of the rejected concepts, or "None".
 
 Their definitions hold the rest of the brief. Give them only these inputs, so their reading of the diff stays independent of yours.

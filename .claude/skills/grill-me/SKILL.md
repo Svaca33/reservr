@@ -13,6 +13,8 @@ With an issue as the argument (`#12`), the plan to grill is that issue: read it 
 
 The first round sets the **scope**: what belongs in the spec and what doesn't. Scope questions are the whole frontier until the user answers them; the design tree grows only from what is in scope.
 
+Scope covers what lies outside the slices too: `Program.cs`, a project file, shared code, and every new package. Name each one the plan touches, so the spec can record it.
+
 Record each thing out of scope as one line under **Out of scope**. That line is where it ends: it grows no questions, rules or examples. Do the same with anything out of scope that comes up in a later round.
 
 ## Design tree
@@ -48,7 +50,7 @@ The _decisions_ are the user's: put each to them and wait. When the user doesn't
 Before the first round, read `GLOSSARY.md` and every ADR in `docs/adr/`. An absent file or folder means nothing is recorded there yet.
 
 - **Glossary**: every question, rule, example and contract field speaks in its terms. When the user uses another word for a term, name the glossary term and carry on with it. A concept the glossary lacks, or a term the user means differently from its definition, is a frontier question: recommend one term with a one-sentence definition. The settled term is a decision like any other.
-- **ADRs**: an ADR in force (neither deprecated nor superseded) is a settled decision at the root of the tree; recommend only answers that fit it. When the plan or an answer contradicts one, put a frontier question that names the ADR and its reason, and ask whether to keep or supersede it.
+- **ADRs**: an ADR in force (neither deprecated nor superseded) is a settled decision at the root of the tree; recommend only answers that fit it. When the plan or an answer contradicts one, put a frontier question that names the ADR and its reason, and ask whether to keep or supersede it. Treat a rule of `CLAUDE.md` the same way: keep it, or change it.
 
 ## Example map
 
@@ -66,13 +68,28 @@ When an outcome depends on the current time, the example's situation states **no
 
 Examples are decisions too. Put each example whose outcome the rule leaves ambiguous to the user as a frontier question, with your proposed outcome as the recommendation. Boundaries are where hidden decisions surface; each new decision becomes a branch of the tree.
 
-Close every round with the rules and examples added or changed in it, then the full running lists of what is out of scope and of the open questions:
+## Checks
+
+A rule the HTTP API cannot show (a refactoring, a cross-cutting rule such as a dependency between projects, a package or a response time) gets **checks** instead of examples: automated tests that go **red** when the rule stops holding. For each such rule, put a frontier question: what tells that the rule stopped holding? Recommend one kind:
+
+- the existing tests, unchanged;
+- an architecture test;
+- an integration test in Reservr;
+- the build or an analyzer;
+- a measurement with a threshold.
+
+A **review** check, where the reviewer reads the diff against the rule, stands only when the user explicitly picks it; never recommend one. Number checks within their rule as examples are (R3.C1, R3.C2, ...), and give each its **guard**: the breach of the rule it turns red on. A rule may carry examples and checks, and a spec may hold rules of both.
+
+Close every round with the rules, examples and checks added or changed in it, then the full running lists of what is out of scope and of the open questions:
 
 ```
 📋 **R3** - <rule>
 - ✅ **R3.E1** <typical example> → <outcome>
 - 📏 **R3.E2** <boundary example> → <outcome>
 - ❌ **R3.E3** <rejected example> → <how it is refused>
+
+📋 **R4** - <rule the API cannot show>
+- 🔍 **R4.C1** <check> (<kind>) → red when <breach>
 
 🚫 **Out of scope**
 - <one line>
@@ -91,4 +108,4 @@ For every situation, name the public operations that set it up. When a piece of 
 
 ## Done
 
-The session is done when the frontier is empty: the scope settled, everything out of scope recorded as one line, every branch of the design tree visited, every rule carrying exactly the examples that pass the harm test, every situation set up through the interface, every outcome mapped to a response in the contract, every domain term taken from the glossary or settled in this session, every contradiction with an ADR settled, every unknown recorded as an open question, nothing silently assumed beyond the framework's default behaviour. Then present the whole picture in one message: the decisions (with new or changed terms and superseded ADRs marked as such), the full example map, the contract, what is out of scope, and the open questions. Ask the user to confirm you have reached a shared understanding. Once they do, point them to `/ship` without an argument, in this same session. It writes the spec from this conversation with to-spec, so a separate `/to-spec` is not needed.
+The session is done when the frontier is empty: the scope settled, everything out of scope recorded as one line, every branch of the design tree visited, every rule carrying exactly the examples that pass the harm test or a check of a settled kind, every place outside the slices and every new package named, every situation set up through the interface, every outcome mapped to a response in the contract, every domain term taken from the glossary or settled in this session, every contradiction with an ADR settled, every unknown recorded as an open question, nothing silently assumed beyond the framework's default behaviour. Then present the whole picture in one message: the decisions (with new or changed terms and superseded ADRs marked as such), the full example map with its checks, the contract (or that the API's behaviour stays unchanged), what is out of scope, and the open questions. Ask the user to confirm you have reached a shared understanding. Once they do, point them to `/ship` without an argument, in this same session. It writes the spec from this conversation with to-spec, so a separate `/to-spec` is not needed.

@@ -13,14 +13,14 @@ This skill takes the current conversation and your understanding of the codebase
    - **ADRs**: the spec follows every ADR in force (neither deprecated nor superseded). When the conversation settled to supersede one, record that in Decisions with the ADR's number. Any other contradiction with an ADR goes to Open questions, naming the ADR and what it blocks.
 
 2. Pick the file:
-   - When the conversation revises an existing spec, edit that file in place. Existing IDs are permanent: keep them, give new rules and examples the next ID after the last one (R7 after R6, R2.E5 after R2.E4), and mark a dropped rule or example **Removed** in place, leaving its ID and text as they were.
+   - When the conversation revises an existing spec, edit that file in place. Existing IDs are permanent: keep them, give new rules, examples and checks the next ID after the last one (R7 after R6, R2.E5 after R2.E4, R2.C2 after R2.C1), and mark a dropped rule, example or check **Removed** in place, leaving its ID and text as they were.
    - Otherwise list `docs/specs/`, take the highest four-digit number and add one (`0001` when the folder is empty or missing), then add a kebab-case slug of the feature: `docs/specs/0003-lane-reservation.md`.
 
-3. Write the spec in English using the template below. It is complete when every rule, every example, every part of the contract, every decision and every unanswered question from the conversation sits in exactly one section, every domain term is the glossary's or recorded in Decisions, and every contradiction with an ADR is recorded. Then tell the user the file's path, and list the new or changed terms and superseded ADRs that `GLOSSARY.md` and `docs/adr/` don't reflect yet.
+3. Write the spec in English using the template below. It is complete when every rule, every example, every check, every part of the contract, every decision and every unanswered question from the conversation sits in exactly one section, every domain term is the glossary's or recorded in Decisions, and every contradiction with an ADR is recorded. Then tell the user the file's path, and list the new or changed terms, superseded ADRs and changed rules of `CLAUDE.md` that `GLOSSARY.md`, `docs/adr/` and `CLAUDE.md` don't reflect yet.
 
 When grill-me started from an issue (`/grill-me #12`), the spec's first line is `Origin: #12`; a revised spec adds the number to its existing Origin line (`Origin: #9, #12`).
 
-The spec describes behaviour and decisions in prose and tables, free of source file paths and code: those go stale as soon as the code moves. HTTP methods, routes and status codes are behaviour, and belong in the contract.
+The spec describes behaviour and decisions in prose and tables, free of source file paths and code: those go stale as soon as the code moves. The one exception is Decisions, which names each place outside the slices the spec changes (`Program.cs`, a project file) and each new package. HTTP methods, routes and status codes are behaviour, and belong in the contract.
 
 <spec-template>
 
@@ -50,6 +50,14 @@ Numbered rules (R1, R2, ...). Each rule is one sentence, followed by a table of 
 
 Every rule carries the examples agreed in the conversation. Use concrete data, dates and times: "Lane 3 is booked on Saturday 2026-12-05 18:00–19:00", never "a lane with an existing booking". When the outcome depends on the current time, the situation states **now** with its time zone: "Now is 2026-12-05 17:30 Europe/Prague". Every expected outcome is observable from outside the system: a response the actor gets, or what a later query shows, never internal state. An example whose outcome the conversation left open goes to Open questions instead of the table.
 
+A rule the HTTP API cannot show carries a table of its **checks**, beside or instead of the examples, numbered within the rule:
+
+| ID | Check | Kind | Guards |
+|---|---|---|---|
+| R2.C1 | <what the automated test asserts> | <existing tests unchanged, architecture test, integration test, build or analyzer, measurement with a threshold, or review> | <the breach of the rule this check turns red on> |
+
+Every check is an automated test that goes red when its rule stops holding. Kind review stands only where the conversation records that the user picked it.
+
 ## Interface
 
 The highest place where the behaviour can be checked from outside (for Reservr, the HTTP API), and the feature's contract there, recorded as the conversation settled it. One block per operation:
@@ -64,11 +72,11 @@ Inputs: <each input with its meaning and constraints>
 |---|---|
 | <kind of outcome> | <status code and the fields the caller gets> |
 
-Every expected outcome in the rule tables matches one row here. When any outcome depends on **now**, state how a test through the interface sets the server's clock. Any part of the contract the conversation left unsettled goes to Open questions.
+Every expected outcome in the rule tables matches one row here. When the spec has no examples, this section says only that the behaviour of the API stays unchanged. When any outcome depends on **now**, state how a test through the interface sets the server's clock. Any part of the contract the conversation left unsettled goes to Open questions.
 
 ## Decisions
 
-One line per decision with its reason: `<decision> - <one-line reason>`. Include product choices, architectural choices, modules built or changed, schema changes, new or changed terms, and superseded ADRs.
+One line per decision with its reason: `<decision> - <one-line reason>`. Include product choices, architectural choices, modules built or changed, places outside the slices the spec changes, new packages, schema changes, new or changed terms, superseded ADRs, and changed rules of `CLAUDE.md`.
 
 ## Out of scope
 

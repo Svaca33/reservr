@@ -35,7 +35,7 @@ Find out which slices exist, which ones the specs add or change, which changes n
 Every ticket is a **tracer bullet**:
 
 - It cuts a COMPLETE path through every layer its behaviour needs (schema, domain, API, tests).
-- It is demoable or verifiable on its own through the spec's Interface.
+- It is demoable or verifiable on its own through the spec's Interface or its checks.
 - It fits in a single fresh context window.
 
 **Size.** The natural size of a ticket is one whole slice, with all the rules and examples the specs give it.
@@ -48,7 +48,7 @@ Prefactoring inside a slice belongs to that slice's ticket. Prefactoring of shar
 
 **Wide refactors are the exception.** A **wide refactor** is one mechanical change (rename a column, retype a shared symbol) whose **blast radius** fans across the whole codebase, so a single edit breaks call sites everywhere at once and no tracer bullet can land green. Sequence it as **expand-contract**. First expand: add the new form beside the old so nothing breaks. Then migrate the call sites over in batches sized by blast radius (per project, per area), each batch its own ticket blocked by the expand, keeping CI green batch to batch because the old form still exists. Finally contract: delete the old form once no caller remains, in a ticket blocked by every migrate batch. When even the batches can't stay green alone, keep the sequence but let them share an integration branch that all block a final integrate-and-verify ticket; green is promised only there.
 
-**Coverage.** Every example of every given spec belongs to exactly one ticket: the one after which the whole example passes. An example the code already satisfies still needs an owner. An example marked Removed, or under a rule marked Removed, needs none. Every part of an Interface section, except one the spec assigns to another spec, is referenced by at least one ticket.
+**Coverage.** Every example and every check of every given spec belongs to exactly one ticket: the one after which the whole example passes, or the check guards its rule. An example the code already satisfies still needs an owner. An example or check marked Removed, or under a rule marked Removed, needs none. Every part of an Interface section, except one the spec assigns to another spec, is referenced by at least one ticket.
 
 **Blocking edges.** A ticket is blocked by each ticket it cannot start without: one delivering an operation or setting that its examples use in the situation, the action or the expected outcome, or code it builds on. A ticket with no blockers can start immediately.
 
@@ -61,7 +61,7 @@ Prefactoring inside a slice belongs to that slice's ticket. Prefactoring of shar
 
 Propose the order to do each contended pair in, with the reason, and number the tickets in that order.
 
-The draft is done when every example has one owner, every edge is justified, every slice is changed by one ticket or by parts split for a stated reason (wide refactors aside), and every parallel pair has been checked for contention on a slice and on the schema.
+The draft is done when every example and every check has one owner, every edge is justified, every slice is changed by one ticket or by parts split for a stated reason (wide refactors aside), and every parallel pair has been checked for contention on a slice and on the schema.
 
 ### 4. Quiz the user
 
@@ -71,12 +71,12 @@ Present the breakdown:
    - **Title**: short descriptive name
    - **Blocked by**: which tickets must complete first, and why
    - **What it delivers**: the end-to-end behaviour this ticket makes work
-   - **Spec**: its rules, examples and part of the Interface section, by ID and name
+   - **Spec**: its rules, examples, checks and part of the Interface section, by ID and name
    - **Slices**: the slices it adds or changes; or "None"
    - **Split**: only on a part of a split slice: why the whole slice doesn't fit in a single fresh context window
    - **Schema**: what its EF migration changes; or "None"
 2. **Contention**: every contended pair, what it contends on (the slice, the schema or both), the proposed order and its reason; or "None".
-3. **Coverage**: one row per example, plus the totals of examples, missing and duplicates. Take the rows from the spec files by searching for `^\| R\d+\.E\d+`, and only then fill in owners from the tickets, so a forgotten example shows up as a row without an owner. An example owned by an existing issue shows its `#number`.
+3. **Coverage**: one row per example and per check, plus the totals of examples, checks, missing and duplicates. Take the rows from the spec files by searching for `^\| R\d+\.[EC]\d+`, and only then fill in owners from the tickets, so a forgotten example shows up as a row without an owner. An example owned by an existing issue shows its `#number`.
 
    | Example | Ticket |
    |---|---|
@@ -84,6 +84,7 @@ Present the breakdown:
    | 0002 R4.E2 | ❌ MISSING |
    | 0002 R4.E3 | ⚠️ DUPLICATE: T2, T3 |
    | 0002 R4.E4 | Removed |
+   | 0002 R5.C1 | T1 |
 
    Below the table, list every Interface part no ticket references.
 4. **Spec problems**, in two lists: spec blockers, each with its kind and the tickets it affects; and later, one line each. Write "None" for an empty list.
@@ -95,7 +96,7 @@ Ask the user:
 - Should any tickets be merged or split further?
 - Do you agree with the proposed order of each contended pair?
 
-Every change the user makes reshapes the draft: recheck the size, edges, numbering, contention and coverage, and present the whole breakdown again. Iterate until the user explicitly approves a breakdown whose coverage has no missing and no duplicate example and whose spec blockers are all settled in the spec. Publish only after that approval.
+Every change the user makes reshapes the draft: recheck the size, edges, numbering, contention and coverage, and present the whole breakdown again. Iterate until the user explicitly approves a breakdown whose coverage has no missing and no duplicate example or check and whose spec blockers are all settled in the spec. Publish only after that approval.
 
 ### 5. Publish to GitHub
 
@@ -122,9 +123,10 @@ One block per spec the ticket draws on:
 `docs/specs/0002-create-lane.md`
 
 - Rules and examples: R4 (R4.E1–R4.E3)
+- Rules and checks: R5 (R5.C1)
 - Interface: Create lane (Created; Number already used)
 
-A ticket without examples says only: "None. Behaviour stays unchanged."
+A ticket without examples or checks keeps the spec's path and says under it only: "None. Behaviour stays unchanged." Step 4 of ship finds a ticket by that path.
 
 ## Blocked by
 
@@ -136,4 +138,4 @@ Only on the later ticket of a contended pair, one line per pair: "Changes the sa
 
 </issue-template>
 
-The examples are the ticket's only acceptance criteria. A range covers every ID between its ends, so write one only where the ticket owns all of them; list other IDs one by one. Name slices by use case and leave out code and file paths other than the spec's: they go stale fast.
+The examples and checks are the ticket's only acceptance criteria. A range covers every ID between its ends, so write one only where the ticket owns all of them; list other IDs one by one. Name slices by use case and leave out code and file paths other than the spec's: they go stale fast.
