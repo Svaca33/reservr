@@ -6,7 +6,7 @@ builder.AddServiceDefaults();
 builder.AddClock();
 builder.AddNpgsqlDbContext<ReservrDbContext>(connectionName: "reservr");
 builder.AddLiveQueries();
-UnhandledExceptionHandler.AddUnhandledExceptionHandling(builder.Services);
+builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 
 var app = builder.Build();
 

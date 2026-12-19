@@ -82,7 +82,7 @@ public static class Extensions
     // (the `api` resource) from the OTEL_* variables, and links entries to the current trace.
     private static TBuilder AddSerilogLogging<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        var useOtlp = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+        var useOtlp = HasOtlpEndpoint(builder);
 
         builder.Services.AddSerilog((services, logger) =>
         {
@@ -102,9 +102,12 @@ public static class Extensions
         return builder;
     }
 
+    private static bool HasOtlpEndpoint(IHostApplicationBuilder builder) =>
+        !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+
     private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+        var useOtlpExporter = HasOtlpEndpoint(builder);
 
         if (useOtlpExporter)
         {

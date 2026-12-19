@@ -9,11 +9,8 @@ namespace Reservr.Api.Infrastructure;
 /// <c>500</c> problem details without any detail of the exception. Handling it here also keeps the
 /// framework from logging it a second time.
 /// </summary>
-internal sealed partial class UnhandledExceptionHandler(ILogger<UnhandledExceptionHandler> logger) : IExceptionHandler
+internal sealed class UnhandledExceptionHandler(ILogger<UnhandledExceptionHandler> logger) : IExceptionHandler
 {
-    public static IServiceCollection AddUnhandledExceptionHandling(IServiceCollection services) =>
-        services.AddExceptionHandler<UnhandledExceptionHandler>();
-
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         // A request that fails parameter binding before its handler runs is a bad request, not a failure
@@ -26,7 +23,7 @@ internal sealed partial class UnhandledExceptionHandler(ILogger<UnhandledExcepti
 
         // The exception handler middleware clears the endpoint before it runs the handlers.
         var endpoint = httpContext.Features.Get<IExceptionHandlerFeature>()?.Endpoint ?? httpContext.GetEndpoint();
-        LogFailed(exception, UseCaseLog.NameOf(endpoint));
+        UseCaseFailureLog.LogFailed(logger, exception, UseCaseLog.NameOf(endpoint));
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
         // Written directly, without content negotiation and without registering the problem details service,
@@ -41,7 +38,4 @@ internal sealed partial class UnhandledExceptionHandler(ILogger<UnhandledExcepti
         await httpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken);
         return true;
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "{UseCase} failed")]
-    private partial void LogFailed(Exception exception, string useCase);
 }
