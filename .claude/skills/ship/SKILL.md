@@ -44,8 +44,8 @@ Without an argument, read `.claude/skills/to-spec/SKILL.md` and follow it to wri
 In both cases, bring the glossary, the ADRs and `CLAUDE.md` up to the spec next. to-tickets and the implementer read them, so they must be up to date before any ticket exists:
 
 - Every term the spec's Decisions introduce or change that `GLOSSARY.md` lacks or defines differently goes into `GLOSSARY.md` with the definition from Decisions, as `.claude/skills/domain-modeling/GLOSSARY-FORMAT.md` describes.
-- Every ADR the spec supersedes gets a new ADR with the decision from Decisions, as `.claude/skills/domain-modeling/ADR-FORMAT.md` describes. Mark the old ADR `superseded by ADR-<new number>`.
-- Every rule of `CLAUDE.md` the spec's Decisions change is changed in `CLAUDE.md` as Decisions state it.
+- Every new ADR the spec's Decisions record, and every ADR the spec supersedes, gets a new ADR with the decision from Decisions, as `.claude/skills/domain-modeling/ADR-FORMAT.md` describes. Mark a superseded ADR `superseded by ADR-<new number>`.
+- Every rule of `CLAUDE.md` the spec's Decisions add or change goes into `CLAUDE.md` as Decisions state it.
 
 Commit these changes in their own commit, apart from the spec. When there are none, make no commit.
 
@@ -65,7 +65,7 @@ The **tickets** are the open issues whose body names the spec's path (`gh issue 
 
 When a ticket is blocked by an open issue outside the tickets, stop and tell the user which.
 
-A ticket **without examples** is one whose Spec section names no example ID (`R4.E1`). It changes no behaviour of the API, so it gets no holdout tests, its implementer gets the line `No behaviour change`, and its number never goes into `holdout-tickets.txt`: `run.sh` reports a listed ticket without tests as FAILED.
+A ticket **without examples** is one whose Spec section names no example ID (`R4.E1`). It changes no behaviour of the API, so it gets no holdout tests, its implementer gets the line `No behaviour change`, and its number never goes into `holdout-tickets.txt`: `run.sh` reports a listed ticket without tests as FAILED. A change of the API that the spec's `## Interface` section defines, which no example reaches, is the spec's intent even so, not a finding.
 
 ## 5. Holdout tests
 
@@ -123,7 +123,7 @@ Once all three checks pass, read `.claude/skills/code-review/SKILL.md` and follo
 
 The **violations** are the findings labelled Violation that carry their citation. The judgement calls stay as they are and go into the PR in step 8.
 
-When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>` (followed by a line `No behaviour change` when that ticket is without examples), then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. Then merge its branch, push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
+When there are violations, launch one new `implementer` with the prompt `<issue number of the last ticket>` (followed by a line `No behaviour change` when that ticket is without examples), then a line `Review findings:`, then every violation verbatim, prefixed by its axis and number (`Spec 2`, `Standards 1`). When it stops on a question or a reason, stop and pass it on. When its report says the full test suite did not pass, stop and pass the report on instead of merging. Then merge its branch, push the branch and wait for CI as in step 6. When a check fails, stop and report the failed checks (for `holdout` its failed IDs) and the implementer's commits for the user to judge.
 
 The review runs once, over code that passed the holdout: CI alone checks the fixes.
 
@@ -136,7 +136,7 @@ Complete the PR's body (`gh pr edit <pr>`): a line `Closes #<n>` for every ticke
 - The diff of `holdout-tickets.txt` adds exactly one line per ticket with examples, its number, and removes nothing; when every ticket is without examples, it leaves the file as it is.
 - No changed path starts with `.github/` or `.claude/`. The only changed paths under `docs/` are the spec and the ADRs of step 2.
 - `GLOSSARY.md`, `CLAUDE.md` and `docs/adr/` change only in the glossary and ADR commit of step 2: `git log --no-merges --format=%H origin/main..origin/<branch> -- GLOSSARY.md CLAUDE.md docs/adr` prints that commit alone, or nothing when there is none. Merges don't count: the workflow merges `main` into the branch to bring the line up to date.
-- Every check the tickets own went red: each has its line in the commit messages (`git log --format=%B origin/main..origin/<branch>`), as the section No behaviour change of `.claude/skills/implement/SKILL.md` describes. A check without a red is not done; a check of kind review needs none.
+- Every check the tickets own went red: each has its line in the commit messages (`git log --format=%B origin/main..origin/<branch>`), as the section No behaviour change of `.claude/skills/implement/SKILL.md` describes. A check without a red is not done; a check of kind review or existing tests unchanged needs none.
 
 Then list the existing tests the PR changed or deleted: in each file under `tests/` the diff modifies or deletes, every test method with a removed or changed line. Added tests don't count.
 
@@ -149,7 +149,7 @@ Write the report to the report file the prompt names; the workflow puts it into 
 - the number of holdout fix rounds of step 6 (0, 1 or 2)
 - each point of step 8: passed, or failed and why
 - the changed or deleted tests, or "None"
-- the checks the tickets own, or "None": a table with the check ID, its ticket, what was breached and the message the check turned red with, from the commit messages; a check without a red says "Not done", one of kind review says "Review"
+- the checks the tickets own, or "None": a table with the check ID, its ticket, what was breached and the message the check turned red with, from the commit messages; a check without a red says "Not done", one of kind review says "Review", one of kind existing tests unchanged says "Existing tests"
 - both review reports of step 7, verbatim
 - the violations the implementer fixed, and those it declined with its reasons, or "None"
 - the terms step 2 recorded in `GLOSSARY.md`, the ADRs it wrote or marked superseded and the rules of `CLAUDE.md` it changed, or "None"

@@ -16,7 +16,7 @@ This skill takes the current conversation and your understanding of the codebase
    - When the conversation revises an existing spec, edit that file in place. Existing IDs are permanent: keep them, give new rules, examples and checks the next ID after the last one (R7 after R6, R2.E5 after R2.E4, R2.C2 after R2.C1), and mark a dropped rule, example or check **Removed** in place, leaving its ID and text as they were.
    - Otherwise list `docs/specs/`, take the highest four-digit number and add one (`0001` when the folder is empty or missing), then add a kebab-case slug of the feature: `docs/specs/0003-lane-reservation.md`.
 
-3. Write the spec in English using the template below. It is complete when every rule, every example, every check, every part of the contract, every decision and every unanswered question from the conversation sits in exactly one section, every domain term is the glossary's or recorded in Decisions, and every contradiction with an ADR is recorded. Then tell the user the file's path, and list the new or changed terms, superseded ADRs and changed rules of `CLAUDE.md` that `GLOSSARY.md`, `docs/adr/` and `CLAUDE.md` don't reflect yet.
+3. Write the spec in English using the template below. It is complete when every rule, every example, every check, every part of the contract, every decision and every unanswered question from the conversation sits in exactly one section, every domain term is the glossary's or recorded in Decisions, and every contradiction with an ADR is recorded. Then tell the user the file's path, and list the new or changed terms, new or superseded ADRs and new or changed rules of `CLAUDE.md` that `GLOSSARY.md`, `docs/adr/` and `CLAUDE.md` don't reflect yet.
 
 When grill-me started from an issue (`/grill-me #12`), the spec's first line is `Origin: #12`; a revised spec adds the number to its existing Origin line (`Origin: #9, #12`).
 
@@ -54,9 +54,9 @@ A rule the HTTP API cannot show carries a table of its **checks**, beside or ins
 
 | ID | Check | Kind | Guards |
 |---|---|---|---|
-| R2.C1 | <what the automated test asserts> | <existing tests unchanged, architecture test, integration test, build or analyzer, measurement with a threshold, or review> | <the breach of the rule this check turns red on> |
+| R2.C1 | <what the reviewer or the automated test checks> | <review, existing tests unchanged, architecture test, integration test, build or analyzer, or measurement with a threshold> | <the breach of the rule this check catches> |
 
-Every check is an automated test that goes red when its rule stops holding. Kind review stands only where the conversation records that the user picked it.
+A check of kind review has the reviewer read the diff against the rule, so Decisions record the rule where the conversation settled it: a new or changed rule of `CLAUDE.md`, or a new ADR. Every other check is an automated test that goes red when its rule stops holding.
 
 ## Interface
 
@@ -76,7 +76,7 @@ Every expected outcome in the rule tables matches one row here. When the spec ha
 
 ## Decisions
 
-One line per decision with its reason: `<decision> - <one-line reason>`. Include product choices, architectural choices, modules built or changed, places outside the slices the spec changes, new packages, schema changes, new or changed terms, superseded ADRs, and changed rules of `CLAUDE.md`.
+One line per decision with its reason: `<decision> - <one-line reason>`. Include product choices, architectural choices, modules built or changed, places outside the slices the spec changes, new packages, schema changes, new or changed terms, new or superseded ADRs, and new or changed rules of `CLAUDE.md`.
 
 ## Out of scope
 

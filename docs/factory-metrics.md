@@ -45,3 +45,4 @@ by hand. A value that was not recorded is "–".
 | 2026-12-13 | Concurrent outage removal (spec 0007 rev.) | #55 | 4 | 3 | 1 | 61 | 7.65 | no | 0 / 0 | – | #57 | holdout test defect; first deferred issue |
 | 2026-12-18 | Change the reservation note (spec 0009) | #63 | 1 | 0 | 0 | 27 | 5.07 | yes | 0 / 2 | 4 / 3 | #64 | one ticket, no stops; tests and code written in one pass |
 | 2026-12-18 | Read a JSON object body in one place (issue #68) | #68 | 2 | 1 | 1 | 25 | 2.95 | yes | 0 / 0 | 4 / 3 | #70 | first issue run; first run ended without its report |
+| 2026-12-19 | Logging (spec 0010) | #73, #74 | 3 | 1 | 1 | 83 | 9.34 | yes | 0 / 5 | 4 / 3 | #75 | first spec without examples; review fix broke startup, fixed by hand |

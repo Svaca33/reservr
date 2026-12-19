@@ -41,7 +41,7 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 ## Facts and decisions
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (code, docs, config), dispatch a sub-agent with a fresh context window to find it; ask the user only for what you cannot look up. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now.
+Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (code, docs, config), dispatch a sub-agent with a fresh context window to find it; ask the user only for what you cannot look up. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. Facts come from `reservr`: ADR 0003 names everything the holdout tests observe, so `../reservr-holdout` stays closed, as it is to the implementer.
 
 The _decisions_ are the user's: put each to them and wait. When the user doesn't know the answer, record an **open question** in place of your recommendation, so the gap stays visible instead of being filled by your guess. Note who could answer it (a venue manager, a lawyer, a measurement). Questions downstream of an open question are parked under it and leave the frontier.
 
@@ -70,7 +70,7 @@ Examples are decisions too. Put each example whose outcome the rule leaves ambig
 
 ## Checks
 
-A rule the HTTP API cannot show (a refactoring, a cross-cutting rule such as a dependency between projects, a package or a response time) gets **checks** instead of examples: automated tests that go **red** when the rule stops holding. For each such rule, put a frontier question: what tells that the rule stopped holding? Recommend one kind:
+A rule the HTTP API cannot show (a refactoring, a cross-cutting rule such as a dependency between projects, a package or a response time) gets **checks** instead of examples. For each such rule, put a frontier question: what tells that the rule stopped holding? Recommend a **review** check, where the reviewer reads the diff against the rule, and name where the rule is recorded for the reviewer: a rule of `CLAUDE.md`, or an ADR when it records a decision. Recommend an automated test that goes **red** when the rule stops holding only when a breach would hurt and would be easy to miss in the code, and then one kind:
 
 - the existing tests, unchanged;
 - an architecture test;
@@ -78,7 +78,7 @@ A rule the HTTP API cannot show (a refactoring, a cross-cutting rule such as a d
 - the build or an analyzer;
 - a measurement with a threshold.
 
-A **review** check, where the reviewer reads the diff against the rule, stands only when the user explicitly picks it; never recommend one. Number checks within their rule as examples are (R3.C1, R3.C2, ...), and give each its **guard**: the breach of the rule it turns red on. A rule may carry examples and checks, and a spec may hold rules of both.
+Number checks within their rule as examples are (R3.C1, R3.C2, ...), and give each its **guard**: the breach of the rule it catches. A rule may carry examples and checks, and a spec may hold rules of both.
 
 Close every round with the rules, examples and checks added or changed in it, then the full running lists of what is out of scope and of the open questions:
 
@@ -89,7 +89,7 @@ Close every round with the rules, examples and checks added or changed in it, th
 - ❌ **R3.E3** <rejected example> → <how it is refused>
 
 📋 **R4** - <rule the API cannot show>
-- 🔍 **R4.C1** <check> (<kind>) → red when <breach>
+- 🔍 **R4.C1** <check> (<kind>; for review, where the rule is recorded) → catches <breach>
 
 🚫 **Out of scope**
 - <one line>
