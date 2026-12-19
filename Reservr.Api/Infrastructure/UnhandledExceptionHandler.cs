@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Reservr.Api.Infrastructure;
 
@@ -7,11 +9,10 @@ namespace Reservr.Api.Infrastructure;
 /// <c>500</c> problem details without any detail of the exception. Handling it here also keeps the
 /// framework from logging it a second time.
 /// </summary>
-internal sealed partial class UnhandledExceptionHandler(
-    IProblemDetailsService problemDetails, ILogger<UnhandledExceptionHandler> logger) : IExceptionHandler
+internal sealed partial class UnhandledExceptionHandler(ILogger<UnhandledExceptionHandler> logger) : IExceptionHandler
 {
     public static IServiceCollection AddUnhandledExceptionHandling(IServiceCollection services) =>
-        services.AddProblemDetails().AddExceptionHandler<UnhandledExceptionHandler>();
+        services.AddExceptionHandler<UnhandledExceptionHandler>();
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
@@ -20,11 +21,7 @@ internal sealed partial class UnhandledExceptionHandler(
         if (exception is BadHttpRequestException badRequest)
         {
             httpContext.Response.StatusCode = badRequest.StatusCode;
-            return await problemDetails.TryWriteAsync(new ProblemDetailsContext
-            {
-                HttpContext = httpContext,
-                ProblemDetails = { Status = badRequest.StatusCode },
-            });
+            return true;
         }
 
         // The exception handler middleware clears the endpoint before it runs the handlers.
@@ -32,11 +29,17 @@ internal sealed partial class UnhandledExceptionHandler(
         LogFailed(exception, UseCaseLog.NameOf(endpoint));
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        // Written directly, without content negotiation and without registering the problem details service,
+        // which would add a traceId to the refusal bodies of the slices.
+        var problem = new ProblemDetails
         {
-            HttpContext = httpContext,
-            ProblemDetails = { Status = StatusCodes.Status500InternalServerError },
-        });
+            Type = "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+            Title = "An error occurred while processing your request.",
+            Status = StatusCodes.Status500InternalServerError,
+        };
+        problem.Extensions["traceId"] = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+        await httpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken);
+        return true;
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "{UseCase} failed")]
