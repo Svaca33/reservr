@@ -65,7 +65,7 @@ The **tickets** are the open issues whose body names the spec's path (`gh issue 
 
 When a ticket is blocked by an open issue outside the tickets, stop and tell the user which.
 
-A ticket **without examples** is one whose Spec section names no example ID (`R4.E1`). It changes no behaviour of the API, so it gets no holdout tests, its implementer gets the line `No behaviour change`, and its number never goes into `holdout-tickets.txt`: `run.sh` reports a listed ticket without tests as FAILED.
+A ticket **without examples** is one whose Spec section names no example ID (`R4.E1`). It changes no behaviour of the API, so it gets no holdout tests, its implementer gets the line `No behaviour change`, and its number never goes into `holdout-tickets.txt`: `run.sh` reports a listed ticket without tests as FAILED. A change of the API that the spec's `## Interface` section defines, which no example reaches, is the spec's intent even so, not a finding.
 
 ## 5. Holdout tests
 

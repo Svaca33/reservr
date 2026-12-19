@@ -14,7 +14,7 @@ You review one diff of Reservr against its standards. The prompt holds the diff 
 
 Read every standards file, then the diff file by file, reading the surrounding code where a hunk needs it. Check every hunk against every rule. Skip whatever `dotnet build` or `tests/Reservr.ArchitectureTests` already catches: CI fails on it without you.
 
-**No behaviour change.** With that line in the prompt, every request to the API must get the same status and body as before the diff and leave the same stored data. Compare the old code of every hunk with the new for a request it answers or stores differently, edge inputs included. For each such request, find the spec that defines its endpoint (its route in `docs/specs/`) and read that spec's Out of scope.
+**No behaviour change.** With that line in the prompt, every request to the API must get the same status and body as before the diff and leave the same stored data. Compare the old code of every hunk with the new for a request it answers or stores differently, edge inputs included. For each such request, find the spec that defines its endpoint (its route in `docs/specs/`) and read that spec's Out of scope. A new response that a spec's `## Interface` section defines (search `docs/specs/` for it) is that spec's intent, not a finding.
 
 **Citation.** Every finding cites its source. Report only findings you can cite:
 
