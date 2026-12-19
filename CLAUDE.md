@@ -32,6 +32,10 @@ Vertical Slice Architecture. One ticket should touch one slice, so parallel agen
 - **Persistence**: one `IEntityTypeConfiguration<T>` per entity in `Reservr.Api/Infrastructure`, picked up by `ApplyConfigurationsFromAssembly`, so adding an entity leaves `ReservrDbContext.OnModelCreating` untouched (add only the `DbSet`). Tables and columns are mapped explicitly to snake_case, ids use `ValueGeneratedNever()`, and domain invariants are mirrored as database check constraints (e.g. `ck_lanes_number_positive`).
 - **Hosting**: `Reservr.AppHost` wires the `postgres` container, the `reservr` database and the `api` project (run with the `http` launch profile to avoid a dev-certificate dependency; health check at `/health`). The API reads the `reservr` connection string from Aspire.
 
+## Logging
+
+The start and outcome of a use case and unhandled exceptions are logged centrally (an endpoint filter and an exception handler in `Reservr.Api/Infrastructure`); a slice logs only what the filter cannot know, through the helper in `Reservr.Api/Infrastructure`. Why Serilog and `LoggerMessage`: ADR 0008.
+
 ## Integration tests
 
 `tests/Reservr.IntegrationTests` starts the whole AppHost once per test collection (`ReservrAppFixture`) and calls the API over HTTP. The integration tests outside `Acceptance` share one database, so each one that writes data seeds it with raw SQL through `fixture.DatabaseConnectionString` (snake_case table names) and deletes it in a `finally`, leaving the database empty for the others.
