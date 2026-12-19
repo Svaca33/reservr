@@ -44,8 +44,8 @@ Without an argument, read `.claude/skills/to-spec/SKILL.md` and follow it to wri
 In both cases, bring the glossary, the ADRs and `CLAUDE.md` up to the spec next. to-tickets and the implementer read them, so they must be up to date before any ticket exists:
 
 - Every term the spec's Decisions introduce or change that `GLOSSARY.md` lacks or defines differently goes into `GLOSSARY.md` with the definition from Decisions, as `.claude/skills/domain-modeling/GLOSSARY-FORMAT.md` describes.
-- Every ADR the spec supersedes gets a new ADR with the decision from Decisions, as `.claude/skills/domain-modeling/ADR-FORMAT.md` describes. Mark the old ADR `superseded by ADR-<new number>`.
-- Every rule of `CLAUDE.md` the spec's Decisions change is changed in `CLAUDE.md` as Decisions state it.
+- Every new ADR the spec's Decisions record, and every ADR the spec supersedes, gets a new ADR with the decision from Decisions, as `.claude/skills/domain-modeling/ADR-FORMAT.md` describes. Mark a superseded ADR `superseded by ADR-<new number>`.
+- Every rule of `CLAUDE.md` the spec's Decisions add or change goes into `CLAUDE.md` as Decisions state it.
 
 Commit these changes in their own commit, apart from the spec. When there are none, make no commit.
 
