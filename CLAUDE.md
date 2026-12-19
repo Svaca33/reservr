@@ -34,7 +34,7 @@ Vertical Slice Architecture. One ticket should touch one slice, so parallel agen
 
 ## Logging
 
-The start and outcome of a use case and unhandled exceptions are logged centrally (an endpoint filter and an exception handler in `Reservr.Api/Infrastructure`); a slice logs only what the filter cannot know, through the helper in `Reservr.Api/Infrastructure`. Why Serilog and `LoggerMessage`: ADR 0008.
+The start and outcome of a use case and unhandled exceptions are logged centrally (an endpoint filter and an exception handler in `Reservr.Api/Infrastructure`); a slice logs only what the filter cannot know, through the helper in `Reservr.Api/Infrastructure`. The log never holds personal data, free text that staff members write, or request bodies. Why Serilog and `LoggerMessage`: ADR 0008.
 
 ## Integration tests
 
