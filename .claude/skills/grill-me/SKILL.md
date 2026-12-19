@@ -41,7 +41,7 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 ## Facts and decisions
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (code, docs, config), dispatch a sub-agent with a fresh context window to find it; ask the user only for what you cannot look up. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now.
+Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (code, docs, config), dispatch a sub-agent with a fresh context window to find it; ask the user only for what you cannot look up. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. Facts come from `reservr`: ADR 0003 names everything the holdout tests observe, so `../reservr-holdout` stays closed, as it is to the implementer.
 
 The _decisions_ are the user's: put each to them and wait. When the user doesn't know the answer, record an **open question** in place of your recommendation, so the gap stays visible instead of being filled by your guess. Note who could answer it (a venue manager, a lawyer, a measurement). Questions downstream of an open question are parked under it and leave the frontier.
 
